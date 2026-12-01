@@ -159,11 +159,18 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          set -o pipefail
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew assembleDebug --no-daemon --stacktrace
+            ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
           else
-            gradle assembleDebug --no-daemon --stacktrace
+            gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          fi
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "===== ROOT CAUSE SUMMARY ====="
+            grep -n -C 5 -E "FAILURE:|Caused by:|Execution failed for task|Failed to parse XML file|Could not|Cannot mutate" build.log | head -n 45
+            exit "$EXIT_CODE"
           fi
 
       - name: Upload APK
