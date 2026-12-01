@@ -24,9 +24,25 @@ jobs:
 
       - name: Write clean manifest, layout, and MainActivity
         run: |
+          GRADLE_FILE=""
+          if [ -f "app/build.gradle.kts" ]; then
+            GRADLE_FILE="app/build.gradle.kts"
+          elif [ -f "app/build.gradle" ]; then
+            GRADLE_FILE="app/build.gradle"
+          fi
+
+          PKG_NAME="com.example.tenisolatedtabs"
+          if [ -n "$GRADLE_FILE" ]; then
+            DETECTED_NS=$(grep -E 'namespace\s*=?\s*["'\''][^"'\'']+["'\'']' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*["'\'']([^"'\'']+)["'\''].*/\1/')
+            if [ -n "$DETECTED_NS" ]; then
+              PKG_NAME="$DETECTED_NS"
+            fi
+          fi
+
+          PKG_PATH=$(echo "$PKG_NAME" | tr '.' '/')
           rm -rf app/src/main/java/*
           mkdir -p app/src/main/res/layout
-          mkdir -p app/src/main/java/com/example/tenisolatedtabs
+          mkdir -p "app/src/main/java/$PKG_PATH"
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -210,8 +226,8 @@ jobs:
           </LinearLayout>
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/example/tenisolatedtabs/MainActivity.kt
-          package com.example.tenisolatedtabs
+          cat << EOF > "app/src/main/java/$PKG_PATH/MainActivity.kt"
+          package $PKG_NAME
 
           import android.annotation.SuppressLint
           import android.app.Activity
@@ -657,19 +673,11 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          set -o pipefail
           if [ ! -f "./gradlew" ]; then
             gradle wrapper --gradle-version 8.7 --no-daemon
           fi
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
-          EXIT_CODE=${PIPESTATUS[0]}
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== KOTLIN DEBUG ==="
-            grep -E "namespace" app/build.gradle* 2>/dev/null || true
-            grep -n -C 2 -E "MainActivity\.kt|error:|warning:|Unresolved|Cannot access" build.log | tail -n 30
-            exit "$EXIT_CODE"
-          fi
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
