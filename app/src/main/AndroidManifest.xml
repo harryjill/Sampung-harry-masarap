@@ -17,8 +17,7 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
-            android:launchMode="standard"
-            android:process=":tab1">
+            android:launchMode="standard">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -29,22 +28,19 @@
             android:name=".Tab2Activity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
-            android:launchMode="standard"
-            android:process=":tab2" />
+            android:launchMode="standard" />
 
         <activity
             android:name=".Tab3Activity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
-            android:launchMode="standard"
-            android:process=":tab3" />
+            android:launchMode="standard" />
 
         <activity
             android:name=".Tab4Activity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
-            android:launchMode="standard"
-            android:process=":tab4" />
+            android:launchMode="standard" />
 
     </application>
 
