@@ -22,7 +22,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Write clean manifest, layout, and MainActivity
+      - name: Write clean manifest and programmatic MainActivity
         run: |
           GRADLE_FILE=""
           if [ -f "app/build.gradle.kts" ]; then
@@ -41,7 +41,6 @@ jobs:
 
           PKG_PATH=$(echo "$PKG_NAME" | tr '.' '/')
           rm -rf app/src/main/java/*
-          mkdir -p app/src/main/res/layout
           mkdir -p "app/src/main/java/$PKG_PATH"
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
@@ -72,158 +71,6 @@ jobs:
               </application>
 
           </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:background="#121212"
-              android:orientation="vertical">
-
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:background="#1A1A1A"
-                  android:gravity="center_vertical"
-                  android:orientation="horizontal"
-                  android:padding="4dp"
-                  android:weightSum="4">
-
-                  <Button
-                      android:id="@+id/btnTab1"
-                      android:layout_width="0dp"
-                      android:layout_height="40dp"
-                      android:layout_margin="2dp"
-                      android:layout_weight="1"
-                      android:text="T1"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp" />
-
-                  <Button
-                      android:id="@+id/btnTab2"
-                      android:layout_width="0dp"
-                      android:layout_height="40dp"
-                      android:layout_margin="2dp"
-                      android:layout_weight="1"
-                      android:text="T2"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp" />
-
-                  <Button
-                      android:id="@+id/btnTab3"
-                      android:layout_width="0dp"
-                      android:layout_height="40dp"
-                      android:layout_margin="2dp"
-                      android:layout_weight="1"
-                      android:text="T3"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp" />
-
-                  <Button
-                      android:id="@+id/btnTab4"
-                      android:layout_width="0dp"
-                      android:layout_height="40dp"
-                      android:layout_margin="2dp"
-                      android:layout_weight="1"
-                      android:text="T4"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp" />
-              </LinearLayout>
-
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:background="#161616"
-                  android:gravity="center_vertical"
-                  android:orientation="horizontal"
-                  android:paddingHorizontal="6dp"
-                  android:paddingVertical="4dp">
-
-                  <Button
-                      android:id="@+id/btnBack"
-                      android:layout_width="40dp"
-                      android:layout_height="40dp"
-                      android:padding="0dp"
-                      android:text="Back"
-                      android:textColor="#FFFFFF"
-                      android:textSize="10sp" />
-
-                  <Button
-                      android:id="@+id/btnForward"
-                      android:layout_width="40dp"
-                      android:layout_height="40dp"
-                      android:layout_marginStart="3dp"
-                      android:padding="0dp"
-                      android:text="Next"
-                      android:textColor="#FFFFFF"
-                      android:textSize="10sp" />
-
-                  <Button
-                      android:id="@+id/btnReload"
-                      android:layout_width="36dp"
-                      android:layout_height="40dp"
-                      android:layout_marginStart="3dp"
-                      android:padding="0dp"
-                      android:text="↻"
-                      android:textColor="#FFFFFF"
-                      android:textSize="14sp" />
-
-                  <EditText
-                      android:id="@+id/etUrl"
-                      android:layout_width="0dp"
-                      android:layout_height="40dp"
-                      android:layout_marginStart="5dp"
-                      android:layout_weight="1"
-                      android:background="#242424"
-                      android:hint="Enter URL or search..."
-                      android:imeOptions="actionGo"
-                      android:inputType="textUri"
-                      android:paddingHorizontal="10dp"
-                      android:singleLine="true"
-                      android:textColor="#FFFFFF"
-                      android:textColorHint="#888888"
-                      android:textSize="13sp" />
-
-                  <Button
-                      android:id="@+id/btnGo"
-                      android:layout_width="44dp"
-                      android:layout_height="40dp"
-                      android:layout_marginStart="4dp"
-                      android:padding="0dp"
-                      android:text="Go"
-                      android:textColor="#FFFFFF"
-                      android:textSize="12sp" />
-
-                  <Button
-                      android:id="@+id/btnInspect"
-                      android:layout_width="60dp"
-                      android:layout_height="40dp"
-                      android:layout_marginStart="4dp"
-                      android:padding="0dp"
-                      android:text="Inspect"
-                      android:textColor="#FFFFFF"
-                      android:textSize="11sp" />
-              </LinearLayout>
-
-              <ProgressBar
-                  android:id="@+id/progressBar"
-                  style="?android:attr/progressBarStyleHorizontal"
-                  android:layout_width="match_parent"
-                  android:layout_height="4dp"
-                  android:max="100"
-                  android:progress="0"
-                  android:visibility="gone" />
-
-              <WebView
-                  android:id="@+id/webView"
-                  android:layout_width="match_parent"
-                  android:layout_height="0dp"
-                  android:layout_weight="1"
-                  android:overScrollMode="never" />
-
-          </LinearLayout>
           EOF
 
           cat << EOF > "app/src/main/java/$PKG_PATH/MainActivity.kt"
@@ -270,6 +117,7 @@ jobs:
               private var btnReload: Button? = null
               private var btnGo: Button? = null
               private var btnInspect: Button? = null
+              private val tabButtons = mutableMapOf<Int, Button>()
 
               private var currentTab = 1
               private val tabUrls = mutableMapOf(
@@ -420,10 +268,152 @@ jobs:
               @SuppressLint("SetJavaScriptEnabled")
               private fun openMainBrowser() {
                   try {
-                      setContentView(R.layout.activity_main)
-                      bindViews()
-                      styleButtons()
-                      setupTabs()
+                      val root = LinearLayout(this).apply {
+                          orientation = LinearLayout.VERTICAL
+                          setBackgroundColor(Color.parseColor("#121212"))
+                          layoutParams = LinearLayout.LayoutParams(
+                              LinearLayout.LayoutParams.MATCH_PARENT,
+                              LinearLayout.LayoutParams.MATCH_PARENT
+                          )
+                      }
+
+                      val tabRow = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setBackgroundColor(Color.parseColor("#1A1A1A"))
+                          setPadding(8, 8, 8, 8)
+                          weightSum = 4f
+                      }
+
+                      tabButtons.clear()
+                      for (i in 1..4) {
+                          val btn = Button(this).apply {
+                              text = "T\$i"
+                              textSize = 12f
+                              setTextColor(Color.WHITE)
+                              setBackgroundColor(Color.parseColor("#2B2B2B"))
+                              val lp = LinearLayout.LayoutParams(0, 100, 1f)
+                              lp.setMargins(4, 0, 4, 0)
+                              layoutParams = lp
+                              setOnClickListener {
+                                  try {
+                                      val activeUrl = webView?.url
+                                      if (!activeUrl.isNullOrBlank()) {
+                                          tabUrls[currentTab] = activeUrl
+                                      }
+                                      loadTab(i)
+                                      highlightTabs()
+                                  } catch (_: Throwable) {
+                                  }
+                              }
+                          }
+                          tabButtons[i] = btn
+                          tabRow.addView(btn)
+                      }
+
+                      val navRow = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setBackgroundColor(Color.parseColor("#161616"))
+                          setPadding(10, 8, 10, 8)
+                      }
+
+                      btnBack = Button(this).apply {
+                          text = "Back"
+                          textSize = 10f
+                          setTextColor(Color.WHITE)
+                          setBackgroundColor(Color.parseColor("#262626"))
+                          layoutParams = LinearLayout.LayoutParams(110, 100)
+                      }
+
+                      btnForward = Button(this).apply {
+                          text = "Next"
+                          textSize = 10f
+                          setTextColor(Color.WHITE)
+                          setBackgroundColor(Color.parseColor("#262626"))
+                          val lp = LinearLayout.LayoutParams(110, 100)
+                          lp.marginStart = 6
+                          layoutParams = lp
+                      }
+
+                      btnReload = Button(this).apply {
+                          text = "↻"
+                          textSize = 14f
+                          setTextColor(Color.WHITE)
+                          setBackgroundColor(Color.parseColor("#262626"))
+                          val lp = LinearLayout.LayoutParams(96, 100)
+                          lp.marginStart = 6
+                          layoutParams = lp
+                      }
+
+                      etUrl = EditText(this).apply {
+                          hint = "Enter URL or search..."
+                          inputType = InputType.TYPE_TEXT_VARIATION_URI
+                          imeOptions = EditorInfo.IME_ACTION_GO
+                          singleLine = true
+                          setTextColor(Color.WHITE)
+                          setHintTextColor(Color.parseColor("#888888"))
+                          setBackgroundColor(Color.parseColor("#242424"))
+                          setPadding(20, 16, 20, 16)
+                          textSize = 13f
+                          val lp = LinearLayout.LayoutParams(0, 100, 1f)
+                          lp.marginStart = 10
+                          layoutParams = lp
+                      }
+
+                      btnGo = Button(this).apply {
+                          text = "Go"
+                          textSize = 12f
+                          setTextColor(Color.WHITE)
+                          setBackgroundColor(Color.parseColor("#2E7D32"))
+                          val lp = LinearLayout.LayoutParams(115, 100)
+                          lp.marginStart = 8
+                          layoutParams = lp
+                      }
+
+                      btnInspect = Button(this).apply {
+                          text = "Inspect"
+                          textSize = 11f
+                          setTextColor(Color.WHITE)
+                          setBackgroundColor(Color.parseColor("#1565C0"))
+                          val lp = LinearLayout.LayoutParams(150, 100)
+                          lp.marginStart = 8
+                          layoutParams = lp
+                      }
+
+                      navRow.addView(btnBack)
+                      navRow.addView(btnForward)
+                      navRow.addView(btnReload)
+                      navRow.addView(etUrl)
+                      navRow.addView(btnGo)
+                      navRow.addView(btnInspect)
+
+                      progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                          max = 100
+                          progress = 0
+                          visibility = View.GONE
+                          layoutParams = LinearLayout.LayoutParams(
+                              LinearLayout.LayoutParams.MATCH_PARENT,
+                              10
+                          )
+                      }
+
+                      webView = WebView(this).apply {
+                          overScrollMode = View.OVER_SCROLL_NEVER
+                          layoutParams = LinearLayout.LayoutParams(
+                              LinearLayout.LayoutParams.MATCH_PARENT,
+                              0,
+                              1f
+                          )
+                      }
+
+                      root.addView(tabRow)
+                      root.addView(navRow)
+                      root.addView(progressBar)
+                      root.addView(webView)
+                      setContentView(root)
+
+                      highlightTabs()
                       setupControls()
                       setupWebView()
                       loadTab(1)
@@ -431,58 +421,12 @@ jobs:
                   }
               }
 
-              private fun bindViews() {
-                  webView = findViewById(R.id.webView)
-                  etUrl = findViewById(R.id.etUrl)
-                  progressBar = findViewById(R.id.progressBar)
-                  btnBack = findViewById(R.id.btnBack)
-                  btnForward = findViewById(R.id.btnForward)
-                  btnReload = findViewById(R.id.btnReload)
-                  btnGo = findViewById(R.id.btnGo)
-                  btnInspect = findViewById(R.id.btnInspect)
-              }
-
-              private fun styleButtons() {
-                  try {
-                      btnBack?.setBackgroundColor(Color.parseColor("#262626"))
-                      btnForward?.setBackgroundColor(Color.parseColor("#262626"))
-                      btnReload?.setBackgroundColor(Color.parseColor("#262626"))
-                      btnGo?.setBackgroundColor(Color.parseColor("#2E7D32"))
-                      btnInspect?.setBackgroundColor(Color.parseColor("#1565C0"))
-                  } catch (_: Throwable) {
-                  }
-              }
-
-              private fun setupTabs() {
-                  val tabs = listOf(
-                      1 to findViewById<Button>(R.id.btnTab1),
-                      2 to findViewById<Button>(R.id.btnTab2),
-                      3 to findViewById<Button>(R.id.btnTab3),
-                      4 to findViewById<Button>(R.id.btnTab4)
-                  )
-
-                  tabs.forEach { (index, button) ->
-                      button?.setOnClickListener {
-                          try {
-                              val activeUrl = webView?.url
-                              if (!activeUrl.isNullOrBlank()) {
-                                  tabUrls[currentTab] = activeUrl
-                              }
-                              loadTab(index)
-                              highlightTabs(tabs)
-                          } catch (_: Throwable) {
-                          }
-                      }
-                  }
-                  highlightTabs(tabs)
-              }
-
-              private fun highlightTabs(tabs: List<Pair<Int, Button?>>) {
-                  tabs.forEach { (index, button) ->
+              private fun highlightTabs() {
+                  for ((index, button) in tabButtons) {
                       val isActive = index == currentTab
-                      button?.text = if (isActive) "• T\$index •" else "T\$index"
-                      button?.alpha = if (isActive) 1.0f else 0.72f
-                      button?.setBackgroundColor(
+                      button.text = if (isActive) "• T\$index •" else "T\$index"
+                      button.alpha = if (isActive) 1.0f else 0.72f
+                      button.setBackgroundColor(
                           Color.parseColor(if (isActive) "#1565C0" else "#2B2B2B")
                       )
                   }
@@ -665,8 +609,10 @@ jobs:
           ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== KOTLIN / COMPILER ERRORS ONLY ==="
-            grep -E '(^e: |error:|Unresolved reference|Type mismatch|None of the following functions|Cannot access)' build.log | head -n 30 || true
+            echo "=== KOTLIN ERROR LINES ==="
+            grep -n -C 2 -E "MainActivity\.kt|\.kt:|error:|Unresolved|Type mismatch|None of the following" build.log | head -n 35 || true
+            echo "=== LAST 25 BEFORE FAILURE ==="
+            grep -n -B 25 "FAILURE: Build failed with an exception" build.log | tail -n 25 || true
             exit "$EXIT_CODE"
           fi
 
