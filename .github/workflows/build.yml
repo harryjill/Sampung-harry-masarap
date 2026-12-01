@@ -22,9 +22,41 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Write clean activity_main.xml
+      - name: Write clean manifest, layout, and MainActivity
         run: |
           mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/java/com/example/tenisolatedtabs
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:hardwareAccelerated="true"
+                  android:label="4 Smooth Tabs"
+                  android:supportsRtl="true"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+                  android:usesCleartextTraffic="true">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+              </application>
+
+          </manifest>
+          EOF
+
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -155,6 +187,372 @@ jobs:
                   android:layout_weight="1" />
 
           </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/tenisolatedtabs/MainActivity.kt
+          package com.example.tenisolatedtabs
+
+          import android.annotation.SuppressLint
+          import android.app.Activity
+          import android.graphics.Bitmap
+          import android.graphics.Color
+          import android.os.Bundle
+          import android.text.InputType
+          import android.view.Gravity
+          import android.view.View
+          import android.view.inputmethod.EditorInfo
+          import android.webkit.CookieManager
+          import android.webkit.WebChromeClient
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ProgressBar
+          import android.widget.TextView
+          import android.widget.Toast
+          import java.net.URLEncoder
+
+          class MainActivity : Activity() {
+
+              private val adminUsername = "Harryequibal0"
+              private val adminPassword = "09099987045"
+
+              private var webView: WebView? = null
+              private var etUrl: EditText? = null
+              private var progressBar: ProgressBar? = null
+              private var btnBack: Button? = null
+              private var btnForward: Button? = null
+              private var btnGo: Button? = null
+              private var btnInspect: Button? = null
+
+              private var currentTab = 1
+              private val tabUrls = mutableMapOf(
+                  1 to "https://www.google.com",
+                  2 to "https://www.google.com",
+                  3 to "https://www.google.com",
+                  4 to "https://www.google.com"
+              )
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  try {
+                      showLoginScreen()
+                  } catch (_: Throwable) {
+                      try {
+                          val fallback = TextView(this).apply {
+                              text = "Error loading screen"
+                              setTextColor(Color.WHITE)
+                          }
+                          setContentView(fallback)
+                      } catch (_: Throwable) {
+                      }
+                  }
+              }
+
+              private fun showLoginScreen() {
+                  val container = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                      setBackgroundColor(Color.parseColor("#121212"))
+                      setPadding(48, 48, 48, 48)
+                  }
+
+                  val tvTitle = TextView(this).apply {
+                      text = "Admin Login"
+                      textSize = 22f
+                      setTextColor(Color.WHITE)
+                      gravity = Gravity.CENTER
+                  }
+
+                  val etUser = EditText(this).apply {
+                      hint = "Username"
+                      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                      singleLine = true
+                      setTextColor(Color.WHITE)
+                      setHintTextColor(Color.parseColor("#888888"))
+                      setBackgroundColor(Color.parseColor("#242424"))
+                      setPadding(24, 20, 24, 20)
+                      val lp = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      )
+                      lp.topMargin = 32
+                      layoutParams = lp
+                  }
+
+                  val etPass = EditText(this).apply {
+                      hint = "Password"
+                      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                      singleLine = true
+                      setTextColor(Color.WHITE)
+                      setHintTextColor(Color.parseColor("#888888"))
+                      setBackgroundColor(Color.parseColor("#242424"))
+                      setPadding(24, 20, 24, 20)
+                      val lp = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      )
+                      lp.topMargin = 20
+                      layoutParams = lp
+                  }
+
+                  val btnLogin = Button(this).apply {
+                      text = "Login"
+                      val lp = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      )
+                      lp.topMargin = 28
+                      layoutParams = lp
+                      setOnClickListener {
+                          val u = etUser.text?.toString()?.trim().orEmpty()
+                          val p = etPass.text?.toString()?.trim().orEmpty()
+                          if (u == adminUsername && p == adminPassword) {
+                              openMainBrowser()
+                          } else {
+                              Toast.makeText(
+                                  this@MainActivity,
+                                  "Invalid admin username or password",
+                                  Toast.LENGTH_SHORT
+                              ).show()
+                          }
+                      }
+                  }
+
+                  container.addView(tvTitle)
+                  container.addView(etUser)
+                  container.addView(etPass)
+                  container.addView(btnLogin)
+                  setContentView(container)
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun openMainBrowser() {
+                  try {
+                      setContentView(R.layout.activity_main)
+                      bindViews()
+                      setupTabs()
+                      setupControls()
+                      setupWebView()
+                      loadTab(1)
+                  } catch (_: Throwable) {
+                  }
+              }
+
+              private fun bindViews() {
+                  webView = findViewById(R.id.webView)
+                  etUrl = findViewById(R.id.etUrl)
+                  progressBar = findViewById(R.id.progressBar)
+                  btnBack = findViewById(R.id.btnBack)
+                  btnForward = findViewById(R.id.btnForward)
+                  btnGo = findViewById(R.id.btnGo)
+                  btnInspect = findViewById(R.id.btnInspect)
+              }
+
+              private fun setupTabs() {
+                  val tabs = listOf(
+                      1 to findViewById<Button>(R.id.btnTab1),
+                      2 to findViewById<Button>(R.id.btnTab2),
+                      3 to findViewById<Button>(R.id.btnTab3),
+                      4 to findViewById<Button>(R.id.btnTab4)
+                  )
+
+                  tabs.forEach { (index, button) ->
+                      button?.setOnClickListener {
+                          try {
+                              val activeUrl = webView?.url
+                              if (!activeUrl.isNullOrBlank()) {
+                                  tabUrls[currentTab] = activeUrl
+                              }
+                              loadTab(index)
+                              highlightTabs(tabs)
+                          } catch (_: Throwable) {
+                          }
+                      }
+                  }
+                  highlightTabs(tabs)
+              }
+
+              private fun highlightTabs(tabs: List<Pair<Int, Button?>>) {
+                  tabs.forEach { (index, button) ->
+                      button?.text = if (index == currentTab) "[T$index]" else "T$index"
+                      button?.alpha = if (index == currentTab) 1.0f else 0.75f
+                  }
+              }
+
+              private fun loadTab(index: Int) {
+                  currentTab = index
+                  val target = tabUrls[index] ?: "https://www.google.com"
+                  etUrl?.setText(target)
+                  loadFormattedUrl(target)
+              }
+
+              private fun setupControls() {
+                  btnBack?.setOnClickListener {
+                      try {
+                          if (webView?.canGoBack() == true) {
+                              webView?.goBack()
+                          }
+                      } catch (_: Throwable) {
+                      }
+                  }
+
+                  btnForward?.setOnClickListener {
+                      try {
+                          if (webView?.canGoForward() == true) {
+                              webView?.goForward()
+                          }
+                      } catch (_: Throwable) {
+                      }
+                  }
+
+                  btnGo?.setOnClickListener {
+                      val raw = etUrl?.text?.toString()?.trim().orEmpty()
+                      if (raw.isNotEmpty()) {
+                          loadFormattedUrl(raw)
+                      }
+                  }
+
+                  etUrl?.setOnEditorActionListener { _, actionId, _ ->
+                      if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                          val raw = etUrl?.text?.toString()?.trim().orEmpty()
+                          if (raw.isNotEmpty()) {
+                              loadFormattedUrl(raw)
+                          }
+                          true
+                      } else {
+                          false
+                      }
+                  }
+
+                  btnInspect?.setOnClickListener {
+                      val script = """
+                          (function() {
+                              if (window.eruda) {
+                                  try { eruda.show(); } catch (e) {}
+                                  return;
+                              }
+                              var s = document.createElement('script');
+                              s.src = 'https://cdn.jsdelivr.net/npm/eruda';
+                              s.onload = function() {
+                                  if (window.eruda) {
+                                      eruda.init();
+                                      eruda.show();
+                                  }
+                              };
+                              (document.body || document.documentElement).appendChild(s);
+                          })();
+                      """.trimIndent()
+                      try {
+                          webView?.evaluateJavascript(script, null)
+                      } catch (_: Throwable) {
+                      }
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun setupWebView() {
+                  val wv = webView ?: return
+                  try {
+                      CookieManager.getInstance().setAcceptCookie(true)
+                      CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+
+                      wv.settings.apply {
+                          javaScriptEnabled = true
+                          domStorageEnabled = true
+                          cacheMode = WebSettings.LOAD_DEFAULT
+                          mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                          loadWithOverviewMode = true
+                          useWideViewPort = true
+                          builtInZoomControls = true
+                          displayZoomControls = false
+                          setSupportZoom(true)
+                      }
+
+                      wv.webViewClient = object : WebViewClient() {
+                          override fun shouldOverrideUrlLoading(
+                              view: WebView?,
+                              request: WebResourceRequest?
+                          ): Boolean {
+                              val url = request?.url?.toString() ?: return false
+                              return !(url.startsWith("http://") || url.startsWith("https://"))
+                          }
+
+                          override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                              super.onPageStarted(view, url, favicon)
+                              progressBar?.visibility = View.VISIBLE
+                              progressBar?.progress = 15
+                              if (!url.isNullOrBlank()) {
+                                  etUrl?.setText(url)
+                                  tabUrls[currentTab] = url
+                              }
+                              updateNavState()
+                          }
+
+                          override fun onPageFinished(view: WebView?, url: String?) {
+                              super.onPageFinished(view, url)
+                              progressBar?.progress = 100
+                              progressBar?.visibility = View.GONE
+                              if (!url.isNullOrBlank()) {
+                                  etUrl?.setText(url)
+                                  tabUrls[currentTab] = url
+                              }
+                              updateNavState()
+                          }
+                      }
+
+                      wv.webChromeClient = object : WebChromeClient() {
+                          override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                              super.onProgressChanged(view, newProgress)
+                              if (newProgress in 1..99) {
+                                  progressBar?.visibility = View.VISIBLE
+                                  progressBar?.progress = newProgress
+                              } else if (newProgress >= 100) {
+                                  progressBar?.visibility = View.GONE
+                              }
+                          }
+                      }
+                  } catch (_: Throwable) {
+                  }
+              }
+
+              private fun loadFormattedUrl(input: String) {
+                  val trimmed = input.trim()
+                  val finalUrl = when {
+                      trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+                      trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
+                      else -> "https://www.google.com/search?q=${URLEncoder.encode(trimmed, "UTF-8")}"
+                  }
+                  tabUrls[currentTab] = finalUrl
+                  etUrl?.setText(finalUrl)
+                  try {
+                      webView?.loadUrl(finalUrl)
+                  } catch (_: Throwable) {
+                  }
+              }
+
+              private fun updateNavState() {
+                  try {
+                      btnBack?.isEnabled = webView?.canGoBack() == true
+                      btnForward?.isEnabled = webView?.canGoForward() == true
+                      btnBack?.alpha = if (btnBack?.isEnabled == true) 1.0f else 0.4f
+                      btnForward?.alpha = if (btnForward?.isEnabled == true) 1.0f else 0.4f
+                  } catch (_: Throwable) {
+                  }
+              }
+
+              override fun onDestroy() {
+                  try {
+                      webView?.stopLoading()
+                      webView?.destroy()
+                  } catch (_: Throwable) {
+                  }
+                  super.onDestroy()
+              }
+          }
           EOF
 
       - name: Build Debug APK
