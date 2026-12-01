@@ -8,7 +8,6 @@
         android:allowBackup="true"
         android:hardwareAccelerated="true"
         android:label="4 Smooth Tabs"
-        android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="true">
@@ -16,31 +15,12 @@
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="true"
-            android:launchMode="standard">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".Tab2Activity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="true"
-            android:launchMode="standard" />
-
-        <activity
-            android:name=".Tab3Activity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="true"
-            android:launchMode="standard" />
-
-        <activity
-            android:name=".Tab4Activity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="true"
-            android:launchMode="standard" />
 
     </application>
 
