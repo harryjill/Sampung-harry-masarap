@@ -1,133 +1,330 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#121212"
-    android:orientation="vertical">
+package com.example.tenisolatedtabs
 
-    <!-- 4 Isolated Tabs Selector (T1 to T4) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#1E1E1E"
-        android:orientation="horizontal"
-        android:padding="4dp"
-        android:weightSum="4">
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ProgressBar
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import java.net.URLEncoder
 
-        <Button
-            android:id="@+id/btnTab1"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_margin="2dp"
-            android:layout_weight="1"
-            android:text="T1"
-            android:textSize="12sp" />
+open class BaseIsolatedTabActivity : AppCompatActivity() {
 
-        <Button
-            android:id="@+id/btnTab2"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_margin="2dp"
-            android:layout_weight="1"
-            android:text="T2"
-            android:textSize="12sp" />
+    abstract val tabIndex: Int
+    abstract val tabProcessSuffix: String
 
-        <Button
-            android:id="@+id/btnTab3"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_margin="2dp"
-            android:layout_weight="1"
-            android:text="T3"
-            android:textSize="12sp" />
+    private lateinit var webView: WebView
+    private lateinit var etUrl: EditText
+    private lateinit var progressBar: ProgressBar
+    private lateinit var btnBack: Button
+    private lateinit var btnForward: Button
+    private lateinit var btnGo: Button
+    private lateinit var btnInspect: Button
+    private lateinit var tabButtons: List<Pair<Int, Button>>
 
-        <Button
-            android:id="@+id/btnTab4"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_margin="2dp"
-            android:layout_weight="1"
-            android:text="T4"
-            android:textSize="12sp" />
-    </LinearLayout>
+    private var erudaInjected = false
 
-    <!-- Navigation & URL Bar -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#181818"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="4dp">
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        configureIsolatedWebViewDataDirectory()
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
 
-        <Button
-            android:id="@+id/btnBack"
-            android:layout_width="42dp"
-            android:layout_height="40dp"
-            android:padding="0dp"
-            android:text="&lt;"
-            android:textSize="14sp" />
+        bindViews()
+        setupTabButtons()
+        setupNavigationControls()
+        setupWebView()
+        setupBackNavigation()
 
-        <Button
-            android:id="@+id/btnForward"
-            android:layout_width="42dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="4dp"
-            android:padding="0dp"
-            android:text="&gt;"
-            android:textSize="14sp" />
+        val initialUrl = intent?.getStringExtra("EXTRA_URL")
+            ?.takeIf { it.isNotBlank() }
+            ?: "https://www.google.com"
 
-        <EditText
-            android:id="@+id/etUrl"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:background="#262626"
-            android:hint="Enter URL or search..."
-            android:imeOptions="actionGo"
-            android:inputType="textUri"
-            android:paddingHorizontal="10dp"
-            android:singleLine="true"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#888888"
-            android:textSize="13sp" />
+        etUrl.setText(initialUrl)
+        loadFormattedUrl(initialUrl)
+    }
 
-        <Button
-            android:id="@+id/btnGo"
-            android:layout_width="48dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="4dp"
-            android:padding="0dp"
-            android:text="Go"
-            android:textSize="12sp" />
+    private fun configureIsolatedWebViewDataDirectory() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                WebView.setDataDirectorySuffix("isolated_session_$tabProcessSuffix")
+            } catch (_: IllegalStateException) {
+                // Already initialized in this process
+            }
+        }
+    }
 
-        <Button
-            android:id="@+id/btnInspect"
-            android:layout_width="64dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="4dp"
-            android:padding="0dp"
-            android:text="Inspect"
-            android:textSize="11sp" />
-    </LinearLayout>
+    private fun bindViews() {
+        webView = findViewById(R.id.webView)
+        etUrl = findViewById(R.id.etUrl)
+        progressBar = findViewById(R.id.progressBar)
+        btnBack = findViewById(R.id.btnBack)
+        btnForward = findViewById(R.id.btnForward)
+        btnGo = findViewById(R.id.btnGo)
+        btnInspect = findViewById(R.id.btnInspect)
 
-    <!-- Loading Progress Bar -->
-    <ProgressBar
-        android:id="@+id/progressBar"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="3dp"
-        android:max="100"
-        android:progress="0"
-        android:visibility="gone" />
+        tabButtons = listOf(
+            1 to findViewById(R.id.btnTab1),
+            2 to findViewById(R.id.btnTab2),
+            3 to findViewById(R.id.btnTab3),
+            4 to findViewById(R.id.btnTab4)
+        )
+    }
 
-    <!-- Main WebView -->
-    <WebView
-        android:id="@+id/webView"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+    private fun setupTabButtons() {
+        tabButtons.forEach { (targetTab, button) ->
+            val isCurrent = targetTab == tabIndex
+            button.text = if (isCurrent) "[T$targetTab]" else "T$targetTab"
+            button.alpha = if (isCurrent) 1.0f else 0.75f
 
-</LinearLayout>
+            button.setOnClickListener {
+                if (targetTab == tabIndex) {
+                    webView.reload()
+                    return@setOnClickListener
+                }
+                openTab(targetTab, webView.url)
+            }
+        }
+    }
+
+    private fun openTab(targetTab: Int, currentUrl: String?) {
+        val targetClass = when (targetTab) {
+            1 -> MainActivity::class.java
+            2 -> Tab2Activity::class.java
+            3 -> Tab3Activity::class.java
+            4 -> Tab4Activity::class.java
+            else -> MainActivity::class.java
+        }
+
+        val intent = Intent(this, targetClass).apply {
+            if (!currentUrl.isNullOrBlank()) {
+                putExtra("EXTRA_URL", currentUrl)
+            }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        }
+        startActivity(intent)
+    }
+
+    private fun setupNavigationControls() {
+        btnBack.setOnClickListener {
+            if (webView.canGoBack()) {
+                webView.goBack()
+            }
+        }
+
+        btnForward.setOnClickListener {
+            if (webView.canGoForward()) {
+                webView.goForward()
+            }
+        }
+
+        btnGo.setOnClickListener {
+            val rawInput = etUrl.text.toString().trim()
+            if (rawInput.isNotEmpty()) {
+                loadFormattedUrl(rawInput)
+            }
+        }
+
+        etUrl.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                val rawInput = etUrl.text.toString().trim()
+                if (rawInput.isNotEmpty()) {
+                    loadFormattedUrl(rawInput)
+                }
+                true
+            } else {
+                false
+            }
+        }
+
+        btnInspect.setOnClickListener {
+            injectOrToggleEruda()
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupWebView() {
+        WebView.setWebContentsDebuggingEnabled(true)
+
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(webView, true)
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            builtInZoomControls = true
+            displayZoomControls = false
+            setSupportZoom(true)
+            mediaPlaybackRequiresUserGesture = false
+            userAgentString = userAgentString.replace("; wv", "")
+        }
+
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val targetUrl = request?.url?.toString() ?: return false
+                if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) {
+                    etUrl.setText(targetUrl)
+                    return false
+                }
+                return true
+            }
+
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                erudaInjected = false
+                progressBar.visibility = View.VISIBLE
+                progressBar.progress = 10
+                if (!url.isNullOrBlank()) {
+                    etUrl.setText(url)
+                }
+                updateNavButtons()
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                progressBar.progress = 100
+                progressBar.visibility = View.GONE
+                if (!url.isNullOrBlank()) {
+                    etUrl.setText(url)
+                }
+                CookieManager.getInstance().flush()
+                updateNavButtons()
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                super.onProgressChanged(view, newProgress)
+                if (newProgress in 1..99) {
+                    progressBar.visibility = View.VISIBLE
+                    progressBar.progress = newProgress
+                } else if (newProgress >= 100) {
+                    progressBar.visibility = View.GONE
+                }
+            }
+        }
+    }
+
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+    }
+
+    private fun loadFormattedUrl(input: String) {
+        val trimmed = input.trim()
+        val finalUrl = when {
+            trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+            trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
+            else -> {
+                val encodedQuery = URLEncoder.encode(trimmed, "UTF-8")
+                "https://www.google.com/search?q=$encodedQuery"
+            }
+        }
+        etUrl.setText(finalUrl)
+        webView.loadUrl(finalUrl)
+    }
+
+    private fun updateNavButtons() {
+        btnBack.isEnabled = webView.canGoBack()
+        btnForward.isEnabled = webView.canGoForward()
+        btnBack.alpha = if (btnBack.isEnabled) 1.0f else 0.4f
+        btnForward.alpha = if (btnForward.isEnabled) 1.0f else 0.4f
+    }
+
+    private fun injectOrToggleEruda() {
+        val script = """
+            (function() {
+                if (window.eruda) {
+                    try {
+                        eruda.show();
+                    } catch (e) {}
+                    return;
+                }
+                var script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/eruda';
+                script.onload = function() {
+                    if (window.eruda) {
+                        eruda.init();
+                        eruda.show();
+                    }
+                };
+                (document.body || document.documentElement).appendChild(script);
+            })();
+        """.trimIndent()
+
+        webView.evaluateJavascript(script, null)
+        erudaInjected = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+        webView.resumeTimers()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        webView.onPause()
+        CookieManager.getInstance().flush()
+    }
+
+    override fun onDestroy() {
+        webView.stopLoading()
+        webView.webChromeClient = null
+        webView.webViewClient = null
+        webView.destroy()
+        super.onDestroy()
+    }
+}
+
+class MainActivity : BaseIsolatedTabActivity() {
+    override val tabIndex: Int = 1
+    override val tabProcessSuffix: String = "tab1"
+}
+
+class Tab2Activity : BaseIsolatedTabActivity() {
+    override val tabIndex: Int = 2
+    override val tabProcessSuffix: String = "tab2"
+}
+
+class Tab3Activity : BaseIsolatedTabActivity() {
+    override val tabIndex: Int = 3
+    override val tabProcessSuffix: String = "tab3"
+}
+
+class Tab4Activity : BaseIsolatedTabActivity() {
+    override val tabIndex: Int = 4
+    override val tabProcessSuffix: String = "tab4"
+}
