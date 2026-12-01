@@ -24,6 +24,7 @@ jobs:
 
       - name: Write clean manifest, layout, and MainActivity
         run: |
+          rm -rf app/src/main/java/*
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/java/com/example/tenisolatedtabs
 
@@ -80,7 +81,6 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
-                      android:backgroundTint="#2B2B2B"
                       android:text="T1"
                       android:textColor="#FFFFFF"
                       android:textSize="12sp" />
@@ -91,7 +91,6 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
-                      android:backgroundTint="#2B2B2B"
                       android:text="T2"
                       android:textColor="#FFFFFF"
                       android:textSize="12sp" />
@@ -102,7 +101,6 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
-                      android:backgroundTint="#2B2B2B"
                       android:text="T3"
                       android:textColor="#FFFFFF"
                       android:textSize="12sp" />
@@ -113,7 +111,6 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
-                      android:backgroundTint="#2B2B2B"
                       android:text="T4"
                       android:textColor="#FFFFFF"
                       android:textSize="12sp" />
@@ -132,7 +129,6 @@ jobs:
                       android:id="@+id/btnBack"
                       android:layout_width="40dp"
                       android:layout_height="40dp"
-                      android:backgroundTint="#262626"
                       android:padding="0dp"
                       android:text="Back"
                       android:textColor="#FFFFFF"
@@ -143,7 +139,6 @@ jobs:
                       android:layout_width="40dp"
                       android:layout_height="40dp"
                       android:layout_marginStart="3dp"
-                      android:backgroundTint="#262626"
                       android:padding="0dp"
                       android:text="Next"
                       android:textColor="#FFFFFF"
@@ -154,7 +149,6 @@ jobs:
                       android:layout_width="36dp"
                       android:layout_height="40dp"
                       android:layout_marginStart="3dp"
-                      android:backgroundTint="#262626"
                       android:padding="0dp"
                       android:text="↻"
                       android:textColor="#FFFFFF"
@@ -181,7 +175,6 @@ jobs:
                       android:layout_width="44dp"
                       android:layout_height="40dp"
                       android:layout_marginStart="4dp"
-                      android:backgroundTint="#2E7D32"
                       android:padding="0dp"
                       android:text="Go"
                       android:textColor="#FFFFFF"
@@ -192,7 +185,6 @@ jobs:
                       android:layout_width="60dp"
                       android:layout_height="40dp"
                       android:layout_marginStart="4dp"
-                      android:backgroundTint="#1565C0"
                       android:padding="0dp"
                       android:text="Inspect"
                       android:textColor="#FFFFFF"
@@ -206,7 +198,6 @@ jobs:
                   android:layout_height="4dp"
                   android:max="100"
                   android:progress="0"
-                  android:progressTint="#4CAF50"
                   android:visibility="gone" />
 
               <WebView
@@ -415,6 +406,7 @@ jobs:
                   try {
                       setContentView(R.layout.activity_main)
                       bindViews()
+                      styleButtons()
                       setupTabs()
                       setupControls()
                       setupWebView()
@@ -432,6 +424,17 @@ jobs:
                   btnReload = findViewById(R.id.btnReload)
                   btnGo = findViewById(R.id.btnGo)
                   btnInspect = findViewById(R.id.btnInspect)
+              }
+
+              private fun styleButtons() {
+                  try {
+                      btnBack?.setBackgroundColor(Color.parseColor("#262626"))
+                      btnForward?.setBackgroundColor(Color.parseColor("#262626"))
+                      btnReload?.setBackgroundColor(Color.parseColor("#262626"))
+                      btnGo?.setBackgroundColor(Color.parseColor("#2E7D32"))
+                      btnInspect?.setBackgroundColor(Color.parseColor("#1565C0"))
+                  } catch (_: Throwable) {
+                  }
               }
 
               private fun setupTabs() {
@@ -659,11 +662,12 @@ jobs:
             gradle wrapper --gradle-version 8.7 --no-daemon
           fi
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon 2>&1 | tee build.log
+          ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== EXACT COMPILER ERRORS ==="
-            grep -n -E "^e: |error:" build.log | head -n 30
+            echo "=== KOTLIN DEBUG ==="
+            grep -E "namespace" app/build.gradle* 2>/dev/null || true
+            grep -n -C 2 -E "MainActivity\.kt|error:|warning:|Unresolved|Cannot access" build.log | tail -n 30
             exit "$EXIT_CODE"
           fi
 
