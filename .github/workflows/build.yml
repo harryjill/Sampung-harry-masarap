@@ -235,7 +235,6 @@ jobs:
           import android.view.inputmethod.InputMethodManager
           import android.webkit.CookieManager
           import android.webkit.WebChromeClient
-          import android.webkit.WebResourceError
           import android.webkit.WebResourceRequest
           import android.webkit.WebSettings
           import android.webkit.WebView
@@ -600,17 +599,6 @@ jobs:
                               }
                               updateNavState()
                           }
-
-                          override fun onReceivedError(
-                              view: WebView?,
-                              request: WebResourceRequest?,
-                              error: WebResourceError?
-                          ) {
-                              super.onReceivedError(view, request, error)
-                              if (request?.isForMainFrame == true) {
-                                  progressBar?.visibility = View.GONE
-                              }
-                          }
                       }
 
                       wv.webChromeClient = object : WebChromeClient() {
@@ -674,8 +662,8 @@ jobs:
           ./gradlew assembleDebug --no-daemon 2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== BEFORE FAILURE ==="
-            grep -n -B 35 "FAILURE: Build failed with an exception" build.log | tail -n 35
+            echo "=== EXACT COMPILER ERRORS ==="
+            grep -n -E "^e: |error:" build.log | head -n 30
             exit "$EXIT_CODE"
           fi
 
