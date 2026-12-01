@@ -2,18 +2,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="true"
-        android:label="10 Isolated Tabs"
+        android:hardwareAccelerated="true"
+        android:label="4 Smooth Tabs"
+        android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.Material3.DayNight.NoActionBar"
         android:usesCleartextTraffic="true">
 
         <activity
-            android:name=".Tab1Activity"
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
-            android:launchMode="singleTask"
+            android:launchMode="standard"
             android:process=":tab1">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -21,15 +25,26 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".Tab2Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab2" />
-        <activity android:name=".Tab3Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab3" />
-        <activity android:name=".Tab4Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab4" />
-        <activity android:name=".Tab5Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab5" />
-        <activity android:name=".Tab6Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab6" />
-        <activity android:name=".Tab7Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab7" />
-        <activity android:name=".Tab8Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab8" />
-        <activity android:name=".Tab9Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab9" />
-        <activity android:name=".Tab10Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab10" />
+        <activity
+            android:name=".Tab2Activity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:launchMode="standard"
+            android:process=":tab2" />
+
+        <activity
+            android:name=".Tab3Activity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:launchMode="standard"
+            android:process=":tab3" />
+
+        <activity
+            android:name=".Tab4Activity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:launchMode="standard"
+            android:process=":tab4" />
 
     </application>
 
