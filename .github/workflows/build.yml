@@ -226,7 +226,9 @@ jobs:
           </LinearLayout>
           EOF
 
-          cat << 'EOF' > "app/src/main/java/$PKG_PATH/MainActivity.kt"
+          cat << EOF > "app/src/main/java/$PKG_PATH/MainActivity.kt"
+          package $PKG_NAME
+
           import android.annotation.SuppressLint
           import android.app.Activity
           import android.content.Context
@@ -478,7 +480,7 @@ jobs:
               private fun highlightTabs(tabs: List<Pair<Int, Button?>>) {
                   tabs.forEach { (index, button) ->
                       val isActive = index == currentTab
-                      button?.text = if (isActive) "• T$index •" else "T$index"
+                      button?.text = if (isActive) "• T\$index •" else "T\$index"
                       button?.alpha = if (isActive) 1.0f else 0.72f
                       button?.setBackgroundColor(
                           Color.parseColor(if (isActive) "#1565C0" else "#2B2B2B")
@@ -621,8 +623,8 @@ jobs:
                   val encoded = Uri.encode(trimmed)
                   val finalUrl = when {
                       trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
-                      trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
-                      else -> "https://www.google.com/search?q=$encoded"
+                      trimmed.contains(".") && !trimmed.contains(" ") -> "https://\$trimmed"
+                      else -> "https://www.google.com/search?q=\$encoded"
                   }
                   tabUrls[currentTab] = finalUrl
                   etUrl?.setText(finalUrl)
@@ -653,8 +655,6 @@ jobs:
           }
           EOF
 
-          sed -i "1i package $PKG_NAME" "app/src/main/java/$PKG_PATH/MainActivity.kt"
-
       - name: Build Debug APK
         run: |
           set -o pipefail
@@ -663,12 +663,12 @@ jobs:
           fi
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
-          EXIT_CODE=${PIPESTATUS[0]}
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== 2 ERRORS ==="
-            grep -n -C 2 "e: file" build.log | tail -n 25 || true
+          EXIT_CODE=\${PIPESTATUS[0]}
+          if [ "\$EXIT_CODE" -ne 0 ]; then
+            echo "=== COMPILER ERROR DETAIL ==="
+            grep -n -C 2 "MainActivity.kt" build.log | tail -n 25 || true
             grep -n -C 2 "error:" build.log | tail -n 25 || true
-            exit "$EXIT_CODE"
+            exit "\$EXIT_CODE"
           fi
 
       - name: Upload APK
