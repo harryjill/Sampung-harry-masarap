@@ -33,7 +33,7 @@ jobs:
 
           PKG_NAME="com.example.tenisolatedtabs"
           if [ -n "$GRADLE_FILE" ]; then
-            DETECTED_NS=$(grep -E 'namespace\s*=?\s*["'\''][^"'\'']+["'\'']' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*["'\'']([^"'\'']+)["'\''].*/\1/')
+            DETECTED_NS=$(grep -E 'namespace[[:space:]]*=*[[:space:]]*["'\''][^"'\'']+["'\'']' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*["'\'']([^"'\'']+)["'\''].*/\1/')
             if [ -n "$DETECTED_NS" ]; then
               PKG_NAME="$DETECTED_NS"
             fi
@@ -226,14 +226,13 @@ jobs:
           </LinearLayout>
           EOF
 
-          cat << EOF > "app/src/main/java/$PKG_PATH/MainActivity.kt"
-          package $PKG_NAME
-
+          cat << 'EOF' > "app/src/main/java/$PKG_PATH/MainActivity.kt"
           import android.annotation.SuppressLint
           import android.app.Activity
           import android.content.Context
           import android.graphics.Bitmap
           import android.graphics.Color
+          import android.net.Uri
           import android.os.Bundle
           import android.text.InputType
           import android.view.Gravity
@@ -253,7 +252,6 @@ jobs:
           import android.widget.ProgressBar
           import android.widget.TextView
           import android.widget.Toast
-          import java.net.URLEncoder
 
           class MainActivity : Activity() {
 
@@ -326,7 +324,7 @@ jobs:
 
                   val etUser = EditText(this).apply {
                       hint = "Username"
-                      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                      inputType = InputType.TYPE_CLASS_TEXT
                       singleLine = true
                       setTextColor(Color.WHITE)
                       setHintTextColor(Color.parseColor("#888888"))
@@ -342,7 +340,7 @@ jobs:
 
                   val etPass = EditText(this).apply {
                       hint = "Password"
-                      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                       singleLine = true
                       setTextColor(Color.WHITE)
                       setHintTextColor(Color.parseColor("#888888"))
@@ -544,23 +542,7 @@ jobs:
 
                   btnInspect?.setOnClickListener {
                       Toast.makeText(this, "Loading Inspector...", Toast.LENGTH_SHORT).show()
-                      val script = """
-                          (function() {
-                              if (window.eruda) {
-                                  try { eruda.show(); } catch (e) {}
-                                  return;
-                              }
-                              var s = document.createElement('script');
-                              s.src = 'https://cdn.jsdelivr.net/npm/eruda';
-                              s.onload = function() {
-                                  if (window.eruda) {
-                                      eruda.init();
-                                      eruda.show();
-                                  }
-                              };
-                              (document.body || document.documentElement).appendChild(s);
-                          })();
-                      """.trimIndent()
+                      val script = "(function(){if(window.eruda){try{eruda.show();}catch(e){}return;}var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/eruda';s.onload=function(){if(window.eruda){eruda.init();eruda.show();}};(document.body||document.documentElement).appendChild(s);})();"
                       try {
                           webView?.evaluateJavascript(script, null)
                       } catch (_: Throwable) {
@@ -572,7 +554,6 @@ jobs:
               private fun setupWebView() {
                   val wv = webView ?: return
                   try {
-                      wv.setLayerType(View.LAYER_TYPE_HARDWARE, null)
                       CookieManager.getInstance().setAcceptCookie(true)
                       CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
 
@@ -637,10 +618,11 @@ jobs:
 
               private fun loadFormattedUrl(input: String) {
                   val trimmed = input.trim()
+                  val encoded = Uri.encode(trimmed)
                   val finalUrl = when {
                       trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
                       trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
-                      else -> "https://www.google.com/search?q=${URLEncoder.encode(trimmed, "UTF-8")}"
+                      else -> "https://www.google.com/search?q=$encoded"
                   }
                   tabUrls[currentTab] = finalUrl
                   etUrl?.setText(finalUrl)
@@ -671,13 +653,24 @@ jobs:
           }
           EOF
 
+          sed -i "1i package $PKG_NAME" "app/src/main/java/$PKG_PATH/MainActivity.kt"
+
       - name: Build Debug APK
         run: |
+          set -o pipefail
           if [ ! -f "./gradlew" ]; then
             gradle wrapper --gradle-version 8.7 --no-daemon
           fi
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "=== KOTLIN COMPILER ERROR LINES ==="
+            grep -n -C 3 "^e:" build.log | tail -n 35 || true
+            echo "=== LINES BEFORE WHAT WENT WRONG ==="
+            grep -n -B 20 "\* What went wrong:" build.log | tail -n 25 || true
+            exit "$EXIT_CODE"
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
