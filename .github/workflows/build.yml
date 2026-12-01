@@ -5,43 +5,51 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
 
-      - name: Write clean manifest and programmatic MainActivity
+      - name: Prepare Android Files
+        shell: bash
         run: |
+
+          PKG_NAME="com.example.tenisolatedtabs"
           GRADLE_FILE=""
+
           if [ -f "app/build.gradle.kts" ]; then
             GRADLE_FILE="app/build.gradle.kts"
           elif [ -f "app/build.gradle" ]; then
             GRADLE_FILE="app/build.gradle"
           fi
 
-          PKG_NAME="com.example.tenisolatedtabs"
           if [ -n "$GRADLE_FILE" ]; then
-            DETECTED_NS=$(grep -E 'namespace[[:space:]]*=*[[:space:]]*["'\''][^"'\'']+["'\'']' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*["'\'']([^"'\'']+)["'\''].*/\1/')
-            if [ -n "$DETECTED_NS" ]; then
-              PKG_NAME="$DETECTED_NS"
+            NS=$(grep -E 'namespace[[:space:]]*=*[[:space:]]*["'\''][^"'\'']+["'\'']' "$GRADLE_FILE" | head -n 1 | sed -E 's/.*["'\'']([^"'\'']+)["'\''].*/\1/')
+
+            if [ -n "$NS" ]; then
+              PKG_NAME="$NS"
             fi
           fi
 
-          PKG_PATH=$(echo "$PKG_NAME" | tr '.' '/')
-          rm -rf app/src/main/java/*
-          mkdir -p "app/src/main/java/$PKG_PATH"
+          mkdir -p app/src/main/java/com/example/tenisolatedtabs
+          mkdir -p app/src/main/res/layout
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -59,35 +67,184 @@ jobs:
                   android:usesCleartextTraffic="true">
 
                   <activity
-                      android:name=".MainActivity"
+                      android:name="com.example.tenisolatedtabs.MainActivity"
                       android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
                       android:exported="true">
+
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
+
                   </activity>
 
               </application>
-
           </manifest>
           EOF
 
-          cat << EOF > "app/src/main/java/$PKG_PATH/MainActivity.kt"
-          package $PKG_NAME
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#121212"
+              android:orientation="vertical">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:background="#1A1A1A"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:padding="4dp"
+                  android:weightSum="4">
+
+                  <Button
+                      android:id="@+id/btnTab1"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1"
+                      android:text="T1"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp" />
+
+                  <Button
+                      android:id="@+id/btnTab2"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1"
+                      android:text="T2"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp" />
+
+                  <Button
+                      android:id="@+id/btnTab3"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1"
+                      android:text="T3"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp" />
+
+                  <Button
+                      android:id="@+id/btnTab4"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1"
+                      android:text="T4"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp" />
+
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:background="#161616"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="6dp"
+                  android:paddingVertical="4dp">
+
+                  <Button
+                      android:id="@+id/btnBack"
+                      android:layout_width="40dp"
+                      android:layout_height="40dp"
+                      android:padding="0dp"
+                      android:text="Back"
+                      android:textColor="#FFFFFF"
+                      android:textSize="10sp" />
+
+                  <Button
+                      android:id="@+id/btnForward"
+                      android:layout_width="40dp"
+                      android:layout_height="40dp"
+                      android:layout_marginStart="3dp"
+                      android:padding="0dp"
+                      android:text="Next"
+                      android:textColor="#FFFFFF"
+                      android:textSize="10sp" />
+
+                  <Button
+                      android:id="@+id/btnReload"
+                      android:layout_width="36dp"
+                      android:layout_height="40dp"
+                      android:layout_marginStart="3dp"
+                      android:padding="0dp"
+                      android:text="↻"
+                      android:textColor="#FFFFFF"
+                      android:textSize="14sp" />
+
+                  <EditText
+                      android:id="@+id/etUrl"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_marginStart="5dp"
+                      android:layout_weight="1"
+                      android:background="#242424"
+                      android:hint="Enter URL or search..."
+                      android:imeOptions="actionGo"
+                      android:inputType="textUri"
+                      android:paddingHorizontal="10dp"
+                      android:singleLine="true"
+                      android:textColor="#FFFFFF"
+                      android:textColorHint="#888888"
+                      android:textSize="13sp" />
+
+                  <Button
+                      android:id="@+id/btnGo"
+                      android:layout_width="44dp"
+                      android:layout_height="40dp"
+                      android:layout_marginStart="4dp"
+                      android:padding="0dp"
+                      android:text="Go"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp" />
+
+                  <Button
+                      android:id="@+id/btnInspect"
+                      android:layout_width="60dp"
+                      android:layout_height="40dp"
+                      android:layout_marginStart="4dp"
+                      android:padding="0dp"
+                      android:text="Inspect"
+                      android:textColor="#FFFFFF"
+                      android:textSize="11sp" />
+
+              </LinearLayout>
+
+              <ProgressBar
+                  android:id="@+id/progressBar"
+                  style="?android:attr/progressBarStyleHorizontal"
+                  android:layout_width="match_parent"
+                  android:layout_height="4dp"
+                  android:max="100"
+                  android:progress="0"
+                  android:visibility="gone" />
+
+              <WebView
+                  android:id="@+id/webView"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:overScrollMode="never" />
+
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/tenisolatedtabs/MainActivity.kt
+          package com.example.tenisolatedtabs
 
           import android.annotation.SuppressLint
           import android.app.Activity
-          import android.content.Context
           import android.graphics.Bitmap
-          import android.graphics.Color
-          import android.net.Uri
           import android.os.Bundle
-          import android.text.InputType
-          import android.view.Gravity
           import android.view.View
           import android.view.inputmethod.EditorInfo
-          import android.view.inputmethod.InputMethodManager
           import android.webkit.CookieManager
           import android.webkit.WebChromeClient
           import android.webkit.WebResourceRequest
@@ -95,31 +252,23 @@ jobs:
           import android.webkit.WebView
           import android.webkit.WebViewClient
           import android.widget.Button
-          import android.widget.CheckBox
           import android.widget.EditText
-          import android.widget.LinearLayout
           import android.widget.ProgressBar
-          import android.widget.TextView
-          import android.widget.Toast
+          import java.net.URLEncoder
 
           class MainActivity : Activity() {
-
-              private val adminUsername = "Harryequibal0"
-              private val adminPassword = "09099987045"
-              private val prefsName = "admin_browser_prefs"
-              private val keyLoggedIn = "is_logged_in"
 
               private var webView: WebView? = null
               private var etUrl: EditText? = null
               private var progressBar: ProgressBar? = null
               private var btnBack: Button? = null
               private var btnForward: Button? = null
-              private var btnReload: Button? = null
               private var btnGo: Button? = null
               private var btnInspect: Button? = null
-              private val tabButtons = mutableMapOf<Int, Button>()
+              private var btnReload: Button? = null
 
               private var currentTab = 1
+
               private val tabUrls = mutableMapOf(
                   1 to "https://www.google.com",
                   2 to "https://www.google.com",
@@ -127,359 +276,114 @@ jobs:
                   4 to "https://www.google.com"
               )
 
+              @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  try {
-                      val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-                      if (prefs.getBoolean(keyLoggedIn, false)) {
-                          openMainBrowser()
-                      } else {
-                          showLoginScreen()
-                      }
-                  } catch (_: Throwable) {
-                      try {
-                          showLoginScreen()
-                      } catch (_: Throwable) {
-                      }
-                  }
+
+                  setContentView(R.layout.activity_main)
+                  bindViews()
+                  setupTabs()
+                  setupControls()
+                  setupWebView()
+                  loadTab(1)
               }
 
-              private fun showLoginScreen() {
-                  val container = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      gravity = Gravity.CENTER
-                      setBackgroundColor(Color.parseColor("#121212"))
-                      setPadding(56, 56, 56, 56)
-                  }
+              private fun bindViews() {
+                  webView = findViewById(R.id.webView)
+                  etUrl = findViewById(R.id.etUrl)
+                  progressBar = findViewById(R.id.progressBar)
+                  btnBack = findViewById(R.id.btnBack)
+                  btnForward = findViewById(R.id.btnForward)
+                  btnGo = findViewById(R.id.btnGo)
+                  btnInspect = findViewById(R.id.btnInspect)
+                  btnReload = findViewById(R.id.btnReload)
+              }
 
-                  val tvTitle = TextView(this).apply {
-                      text = "Admin Access"
-                      textSize = 24f
-                      setTextColor(Color.WHITE)
-                      gravity = Gravity.CENTER
-                  }
+              private fun setupTabs() {
+                  val tabs = listOf(
+                      1 to findViewById<Button>(R.id.btnTab1),
+                      2 to findViewById<Button>(R.id.btnTab2),
+                      3 to findViewById<Button>(R.id.btnTab3),
+                      4 to findViewById<Button>(R.id.btnTab4)
+                  )
 
-                  val tvSubtitle = TextView(this).apply {
-                      text = "Sign in to open 4 Smooth Tabs"
-                      textSize = 13f
-                      setTextColor(Color.parseColor("#9E9E9E"))
-                      gravity = Gravity.CENTER
-                      val lp = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          LinearLayout.LayoutParams.WRAP_CONTENT
-                      )
-                      lp.topMargin = 8
-                      layoutParams = lp
-                  }
+                  tabs.forEach { (index, button) ->
+                      button.setOnClickListener {
+                          val activeUrl = webView?.url
 
-                  val etUser = EditText(this).apply {
-                      hint = "Username"
-                      inputType = InputType.TYPE_CLASS_TEXT
-                      singleLine = true
-                      setTextColor(Color.WHITE)
-                      setHintTextColor(Color.parseColor("#888888"))
-                      setBackgroundColor(Color.parseColor("#222222"))
-                      setPadding(28, 24, 28, 24)
-                      val lp = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          LinearLayout.LayoutParams.WRAP_CONTENT
-                      )
-                      lp.topMargin = 36
-                      layoutParams = lp
-                  }
-
-                  val etPass = EditText(this).apply {
-                      hint = "Password"
-                      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-                      singleLine = true
-                      setTextColor(Color.WHITE)
-                      setHintTextColor(Color.parseColor("#888888"))
-                      setBackgroundColor(Color.parseColor("#222222"))
-                      setPadding(28, 24, 28, 24)
-                      val lp = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          LinearLayout.LayoutParams.WRAP_CONTENT
-                      )
-                      lp.topMargin = 20
-                      layoutParams = lp
-                  }
-
-                  val cbRemember = CheckBox(this).apply {
-                      text = "Keep me signed in"
-                      isChecked = true
-                      setTextColor(Color.parseColor("#CCCCCC"))
-                      val lp = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          LinearLayout.LayoutParams.WRAP_CONTENT
-                      )
-                      lp.topMargin = 16
-                      layoutParams = lp
-                  }
-
-                  val btnLogin = Button(this).apply {
-                      text = "Login"
-                      setTextColor(Color.WHITE)
-                      setBackgroundColor(Color.parseColor("#2E7D32"))
-                      val lp = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          LinearLayout.LayoutParams.WRAP_CONTENT
-                      )
-                      lp.topMargin = 24
-                      layoutParams = lp
-                      setOnClickListener {
-                          val u = etUser.text?.toString()?.trim().orEmpty()
-                          val p = etPass.text?.toString()?.trim().orEmpty()
-                          if (u == adminUsername && p == adminPassword) {
-                              hideKeyboard(it)
-                              if (cbRemember.isChecked) {
-                                  getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-                                      .edit()
-                                      .putBoolean(keyLoggedIn, true)
-                                      .apply()
-                              }
-                              openMainBrowser()
-                          } else {
-                              Toast.makeText(
-                                  this@MainActivity,
-                                  "Invalid admin username or password",
-                                  Toast.LENGTH_SHORT
-                              ).show()
+                          if (!activeUrl.isNullOrBlank()) {
+                              tabUrls[currentTab] = activeUrl
                           }
+
+                          loadTab(index)
+                          highlightTabs(tabs)
                       }
                   }
 
-                  container.addView(tvTitle)
-                  container.addView(tvSubtitle)
-                  container.addView(etUser)
-                  container.addView(etPass)
-                  container.addView(cbRemember)
-                  container.addView(btnLogin)
-                  setContentView(container)
+                  highlightTabs(tabs)
               }
 
-              private fun hideKeyboard(view: View) {
-                  try {
-                      val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                      imm?.hideSoftInputFromWindow(view.windowToken, 0)
-                  } catch (_: Throwable) {
-                  }
-              }
+              private fun highlightTabs(tabs: List<Pair<Int, Button>>) {
+                  tabs.forEach { (index, button) ->
+                      button.text =
+                          if (index == currentTab) "[T$index]" else "T$index"
 
-              @SuppressLint("SetJavaScriptEnabled")
-              private fun openMainBrowser() {
-                  try {
-                      val root = LinearLayout(this).apply {
-                          orientation = LinearLayout.VERTICAL
-                          setBackgroundColor(Color.parseColor("#121212"))
-                          layoutParams = LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.MATCH_PARENT,
-                              LinearLayout.LayoutParams.MATCH_PARENT
-                          )
-                      }
-
-                      val tabRow = LinearLayout(this).apply {
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#1A1A1A"))
-                          setPadding(8, 8, 8, 8)
-                          weightSum = 4f
-                      }
-
-                      tabButtons.clear()
-                      for (i in 1..4) {
-                          val btn = Button(this).apply {
-                              text = "T\$i"
-                              textSize = 12f
-                              setTextColor(Color.WHITE)
-                              setBackgroundColor(Color.parseColor("#2B2B2B"))
-                              val lp = LinearLayout.LayoutParams(0, 100, 1f)
-                              lp.setMargins(4, 0, 4, 0)
-                              layoutParams = lp
-                              setOnClickListener {
-                                  try {
-                                      val activeUrl = webView?.url
-                                      if (!activeUrl.isNullOrBlank()) {
-                                          tabUrls[currentTab] = activeUrl
-                                      }
-                                      loadTab(i)
-                                      highlightTabs()
-                                  } catch (_: Throwable) {
-                                  }
-                              }
-                          }
-                          tabButtons[i] = btn
-                          tabRow.addView(btn)
-                      }
-
-                      val navRow = LinearLayout(this).apply {
-                          orientation = LinearLayout.HORIZONTAL
-                          gravity = Gravity.CENTER_VERTICAL
-                          setBackgroundColor(Color.parseColor("#161616"))
-                          setPadding(10, 8, 10, 8)
-                      }
-
-                      btnBack = Button(this).apply {
-                          text = "Back"
-                          textSize = 10f
-                          setTextColor(Color.WHITE)
-                          setBackgroundColor(Color.parseColor("#262626"))
-                          layoutParams = LinearLayout.LayoutParams(110, 100)
-                      }
-
-                      btnForward = Button(this).apply {
-                          text = "Next"
-                          textSize = 10f
-                          setTextColor(Color.WHITE)
-                          setBackgroundColor(Color.parseColor("#262626"))
-                          val lp = LinearLayout.LayoutParams(110, 100)
-                          lp.marginStart = 6
-                          layoutParams = lp
-                      }
-
-                      btnReload = Button(this).apply {
-                          text = "↻"
-                          textSize = 14f
-                          setTextColor(Color.WHITE)
-                          setBackgroundColor(Color.parseColor("#262626"))
-                          val lp = LinearLayout.LayoutParams(96, 100)
-                          lp.marginStart = 6
-                          layoutParams = lp
-                      }
-
-                      etUrl = EditText(this).apply {
-                          hint = "Enter URL or search..."
-                          inputType = InputType.TYPE_TEXT_VARIATION_URI
-                          imeOptions = EditorInfo.IME_ACTION_GO
-                          singleLine = true
-                          setTextColor(Color.WHITE)
-                          setHintTextColor(Color.parseColor("#888888"))
-                          setBackgroundColor(Color.parseColor("#242424"))
-                          setPadding(20, 16, 20, 16)
-                          textSize = 13f
-                          val lp = LinearLayout.LayoutParams(0, 100, 1f)
-                          lp.marginStart = 10
-                          layoutParams = lp
-                      }
-
-                      btnGo = Button(this).apply {
-                          text = "Go"
-                          textSize = 12f
-                          setTextColor(Color.WHITE)
-                          setBackgroundColor(Color.parseColor("#2E7D32"))
-                          val lp = LinearLayout.LayoutParams(115, 100)
-                          lp.marginStart = 8
-                          layoutParams = lp
-                      }
-
-                      btnInspect = Button(this).apply {
-                          text = "Inspect"
-                          textSize = 11f
-                          setTextColor(Color.WHITE)
-                          setBackgroundColor(Color.parseColor("#1565C0"))
-                          val lp = LinearLayout.LayoutParams(150, 100)
-                          lp.marginStart = 8
-                          layoutParams = lp
-                      }
-
-                      navRow.addView(btnBack)
-                      navRow.addView(btnForward)
-                      navRow.addView(btnReload)
-                      navRow.addView(etUrl)
-                      navRow.addView(btnGo)
-                      navRow.addView(btnInspect)
-
-                      progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                          max = 100
-                          progress = 0
-                          visibility = View.GONE
-                          layoutParams = LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.MATCH_PARENT,
-                              10
-                          )
-                      }
-
-                      webView = WebView(this).apply {
-                          overScrollMode = View.OVER_SCROLL_NEVER
-                          layoutParams = LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.MATCH_PARENT,
-                              0,
-                              1f
-                          )
-                      }
-
-                      root.addView(tabRow)
-                      root.addView(navRow)
-                      root.addView(progressBar)
-                      root.addView(webView)
-                      setContentView(root)
-
-                      highlightTabs()
-                      setupControls()
-                      setupWebView()
-                      loadTab(1)
-                  } catch (_: Throwable) {
-                  }
-              }
-
-              private fun highlightTabs() {
-                  for ((index, button) in tabButtons) {
-                      val isActive = index == currentTab
-                      button.text = if (isActive) "• T\$index •" else "T\$index"
-                      button.alpha = if (isActive) 1.0f else 0.72f
-                      button.setBackgroundColor(
-                          Color.parseColor(if (isActive) "#1565C0" else "#2B2B2B")
-                      )
+                      button.alpha =
+                          if (index == currentTab) 1.0f else 0.75f
                   }
               }
 
               private fun loadTab(index: Int) {
                   currentTab = index
-                  val target = tabUrls[index] ?: "https://www.google.com"
+
+                  val target =
+                      tabUrls[index] ?: "https://www.google.com"
+
                   etUrl?.setText(target)
                   loadFormattedUrl(target)
               }
 
               private fun setupControls() {
+
                   btnBack?.setOnClickListener {
-                      try {
-                          if (webView?.canGoBack() == true) {
-                              webView?.goBack()
-                          }
-                      } catch (_: Throwable) {
+                      if (webView?.canGoBack() == true) {
+                          webView?.goBack()
                       }
                   }
 
                   btnForward?.setOnClickListener {
-                      try {
-                          if (webView?.canGoForward() == true) {
-                              webView?.goForward()
-                          }
-                      } catch (_: Throwable) {
+                      if (webView?.canGoForward() == true) {
+                          webView?.goForward()
                       }
                   }
 
                   btnReload?.setOnClickListener {
-                      try {
-                          webView?.reload()
-                      } catch (_: Throwable) {
-                      }
+                      webView?.reload()
                   }
 
                   btnGo?.setOnClickListener {
-                      val raw = etUrl?.text?.toString()?.trim().orEmpty()
+                      val raw =
+                          etUrl?.text?.toString()?.trim().orEmpty()
+
                       if (raw.isNotEmpty()) {
-                          hideKeyboard(it)
                           loadFormattedUrl(raw)
                       }
                   }
 
-                  etUrl?.setOnEditorActionListener { v, actionId, _ ->
-                      if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
-                          val raw = etUrl?.text?.toString()?.trim().orEmpty()
+                  etUrl?.setOnEditorActionListener {
+                      _, actionId, _ ->
+
+                      if (
+                          actionId == EditorInfo.IME_ACTION_GO ||
+                          actionId == EditorInfo.IME_ACTION_DONE
+                      ) {
+                          val raw =
+                              etUrl?.text?.toString()?.trim().orEmpty()
+
                           if (raw.isNotEmpty()) {
-                              hideKeyboard(v)
                               loadFormattedUrl(raw)
                           }
+
                           true
                       } else {
                           false
@@ -487,138 +391,239 @@ jobs:
                   }
 
                   btnInspect?.setOnClickListener {
-                      Toast.makeText(this, "Loading Inspector...", Toast.LENGTH_SHORT).show()
-                      val script = "(function(){if(window.eruda){try{eruda.show();}catch(e){}return;}var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/eruda';s.onload=function(){if(window.eruda){eruda.init();eruda.show();}};(document.body||document.documentElement).appendChild(s);})();"
-                      try {
-                          webView?.evaluateJavascript(script, null)
-                      } catch (_: Throwable) {
-                      }
+
+                      val script = """
+                          (function() {
+                              if (window.eruda) {
+                                  try { eruda.show(); } catch (e) {}
+                                  return;
+                              }
+
+                              var s = document.createElement('script');
+                              s.src = 'https://cdn.jsdelivr.net/npm/eruda';
+
+                              s.onload = function() {
+                                  if (window.eruda) {
+                                      eruda.init();
+                                      eruda.show();
+                                  }
+                              };
+
+                              (document.body ||
+                              document.documentElement).appendChild(s);
+                          })();
+                      """.trimIndent()
+
+                      webView?.evaluateJavascript(script, null)
                   }
               }
 
               @SuppressLint("SetJavaScriptEnabled")
               private fun setupWebView() {
+
                   val wv = webView ?: return
-                  try {
-                      CookieManager.getInstance().setAcceptCookie(true)
-                      CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
 
-                      wv.settings.apply {
-                          javaScriptEnabled = true
-                          domStorageEnabled = true
-                          cacheMode = WebSettings.LOAD_DEFAULT
-                          mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                          loadWithOverviewMode = true
-                          useWideViewPort = true
-                          builtInZoomControls = true
-                          displayZoomControls = false
-                          setSupportZoom(true)
+                  CookieManager.getInstance().setAcceptCookie(true)
+
+                  CookieManager.getInstance()
+                      .setAcceptThirdPartyCookies(wv, true)
+
+                  wv.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+
+                      cacheMode = WebSettings.LOAD_DEFAULT
+
+                      mixedContentMode =
+                          WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+
+                      loadWithOverviewMode = true
+                      useWideViewPort = true
+
+                      builtInZoomControls = true
+                      displayZoomControls = false
+                      setSupportZoom(true)
+                  }
+
+                  wv.webViewClient = object : WebViewClient() {
+
+                      override fun shouldOverrideUrlLoading(
+                          view: WebView?,
+                          request: WebResourceRequest?
+                      ): Boolean {
+
+                          val url =
+                              request?.url?.toString() ?: return false
+
+                          return !(
+                              url.startsWith("http://") ||
+                              url.startsWith("https://")
+                          )
                       }
 
-                      wv.webViewClient = object : WebViewClient() {
-                          override fun shouldOverrideUrlLoading(
-                              view: WebView?,
-                              request: WebResourceRequest?
-                          ): Boolean {
-                              val url = request?.url?.toString() ?: return false
-                              return !(url.startsWith("http://") || url.startsWith("https://"))
+                      override fun onPageStarted(
+                          view: WebView?,
+                          url: String?,
+                          favicon: Bitmap?
+                      ) {
+                          super.onPageStarted(view, url, favicon)
+
+                          progressBar?.visibility = View.VISIBLE
+                          progressBar?.progress = 15
+
+                          if (!url.isNullOrBlank()) {
+                              etUrl?.setText(url)
+                              tabUrls[currentTab] = url
                           }
 
-                          override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                              super.onPageStarted(view, url, favicon)
+                          updateNavState()
+                      }
+
+                      override fun onPageFinished(
+                          view: WebView?,
+                          url: String?
+                      ) {
+                          super.onPageFinished(view, url)
+
+                          progressBar?.progress = 100
+                          progressBar?.visibility = View.GONE
+
+                          if (!url.isNullOrBlank()) {
+                              etUrl?.setText(url)
+                              tabUrls[currentTab] = url
+                          }
+
+                          updateNavState()
+                      }
+                  }
+
+                  wv.webChromeClient = object : WebChromeClient() {
+
+                      override fun onProgressChanged(
+                          view: WebView?,
+                          newProgress: Int
+                      ) {
+                          super.onProgressChanged(view, newProgress)
+
+                          if (newProgress in 1..99) {
                               progressBar?.visibility = View.VISIBLE
-                              progressBar?.progress = 15
-                              if (!url.isNullOrBlank()) {
-                                  etUrl?.setText(url)
-                                  tabUrls[currentTab] = url
-                              }
-                              updateNavState()
-                          }
-
-                          override fun onPageFinished(view: WebView?, url: String?) {
-                              super.onPageFinished(view, url)
-                              progressBar?.progress = 100
+                              progressBar?.progress = newProgress
+                          } else if (newProgress >= 100) {
                               progressBar?.visibility = View.GONE
-                              if (!url.isNullOrBlank()) {
-                                  etUrl?.setText(url)
-                                  tabUrls[currentTab] = url
-                              }
-                              updateNavState()
                           }
                       }
-
-                      wv.webChromeClient = object : WebChromeClient() {
-                          override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                              super.onProgressChanged(view, newProgress)
-                              if (newProgress in 1..99) {
-                                  progressBar?.visibility = View.VISIBLE
-                                  progressBar?.progress = newProgress
-                              } else if (newProgress >= 100) {
-                                  progressBar?.visibility = View.GONE
-                              }
-                          }
-                      }
-                  } catch (_: Throwable) {
                   }
               }
 
               private fun loadFormattedUrl(input: String) {
+
                   val trimmed = input.trim()
-                  val encoded = Uri.encode(trimmed)
+
                   val finalUrl = when {
-                      trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
-                      trimmed.contains(".") && !trimmed.contains(" ") -> "https://\$trimmed"
-                      else -> "https://www.google.com/search?q=\$encoded"
+
+                      trimmed.startsWith("http://") ||
+                      trimmed.startsWith("https://") -> trimmed
+
+                      trimmed.contains(".") &&
+                      !trimmed.contains(" ") ->
+                          "https://$trimmed"
+
+                      else ->
+                          "https://www.google.com/search?q=${
+                              URLEncoder.encode(trimmed, "UTF-8")
+                          }"
                   }
+
                   tabUrls[currentTab] = finalUrl
                   etUrl?.setText(finalUrl)
-                  try {
-                      webView?.loadUrl(finalUrl)
-                  } catch (_: Throwable) {
-                  }
+
+                  webView?.loadUrl(finalUrl)
               }
 
               private fun updateNavState() {
-                  try {
-                      btnBack?.isEnabled = webView?.canGoBack() == true
-                      btnForward?.isEnabled = webView?.canGoForward() == true
-                      btnBack?.alpha = if (btnBack?.isEnabled == true) 1.0f else 0.4f
-                      btnForward?.alpha = if (btnForward?.isEnabled == true) 1.0f else 0.4f
-                  } catch (_: Throwable) {
-                  }
+
+                  btnBack?.isEnabled =
+                      webView?.canGoBack() == true
+
+                  btnForward?.isEnabled =
+                      webView?.canGoForward() == true
+
+                  btnBack?.alpha =
+                      if (btnBack?.isEnabled == true) 1.0f else 0.4f
+
+                  btnForward?.alpha =
+                      if (btnForward?.isEnabled == true) 1.0f else 0.4f
               }
 
               override fun onDestroy() {
-                  try {
-                      webView?.stopLoading()
-                      webView?.destroy()
-                  } catch (_: Throwable) {
-                  }
+                  webView?.stopLoading()
+                  webView?.destroy()
                   super.onDestroy()
               }
           }
           EOF
 
+          # Import generated R when the Gradle namespace differs.
+          if [ -n "$PKG_NAME" ] && [ "$PKG_NAME" != "com.example.tenisolatedtabs" ]; then
+            sed -i "2i import $PKG_NAME.R" app/src/main/java/com/example/tenisolatedtabs/MainActivity.kt
+          fi
+
+          echo "Android source files prepared."
+          echo "Namespace: $PKG_NAME"
+
       - name: Build Debug APK
+        shell: bash
         run: |
+
           set -o pipefail
+
           if [ ! -f "./gradlew" ]; then
             gradle wrapper --gradle-version 8.7 --no-daemon
           fi
+
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
-          EXIT_CODE=${PIPESTATUS[0]}
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== KOTLIN ERROR LINES ==="
-            grep -n -C 2 -E "MainActivity\.kt|\.kt:|error:|Unresolved|Type mismatch|None of the following" build.log | head -n 35 || true
-            echo "=== LAST 25 BEFORE FAILURE ==="
-            grep -n -B 25 "FAILURE: Build failed with an exception" build.log | tail -n 25 || true
+
+          if ./gradlew assembleDebug \
+              --no-daemon \
+              --console=plain \
+              --stacktrace \
+              2>&1 | tee build.log; then
+
+            echo "BUILD SUCCESSFUL"
+
+          else
+
+            EXIT_CODE=$?
+
+            echo "========== COMPILATION ERRORS =========="
+
+            grep -n -E \
+              '(^e: |error:|Unresolved reference|What went wrong|Execution failed)' \
+              build.log || true
+
+            echo "========== LAST 120 LINES =========="
+
+            tail -n 120 build.log
+
             exit "$EXIT_CODE"
+
           fi
+
+      - name: Verify APK
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "APK file not found!"
+            exit 1
+          fi
+
+          ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
+          name: 4-Smooth-Tabs-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
