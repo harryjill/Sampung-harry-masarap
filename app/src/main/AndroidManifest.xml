@@ -10,7 +10,7 @@
         android:label="4 Smooth Tabs"
         android:resizeableActivity="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+        android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="true">
 
         <activity
