@@ -666,11 +666,18 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          set -o pipefail
           if [ ! -f "./gradlew" ]; then
             gradle wrapper --gradle-version 8.7 --no-daemon
           fi
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee build.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "=== ERROR LINES ONLY ==="
+            grep -E "FAILURE:|Execution failed for task|Caused by:|> Task .* FAILED|error:" build.log | grep -v "^[[:space:]]*at " | head -n 25
+            exit "$EXIT_CODE"
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
