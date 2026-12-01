@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/app_icon"
+        android:label="10 Isolated Tabs"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+        android:usesCleartextTraffic="true">
+
+        <activity
+            android:name=".Tab1Activity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:process=":tab1">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".Tab2Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab2" />
+        <activity android:name=".Tab3Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab3" />
+        <activity android:name=".Tab4Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab4" />
+        <activity android:name=".Tab5Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab5" />
+        <activity android:name=".Tab6Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab6" />
+        <activity android:name=".Tab7Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab7" />
+        <activity android:name=".Tab8Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab8" />
+        <activity android:name=".Tab9Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab9" />
+        <activity android:name=".Tab10Activity" android:exported="false" android:launchMode="singleTask" android:process=":tab10" />
+
+    </application>
+
+</manifest>
