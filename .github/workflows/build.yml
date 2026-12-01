@@ -665,10 +665,8 @@ jobs:
           ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== KOTLIN COMPILER ERROR LINES ==="
-            grep -n -C 3 "^e:" build.log | tail -n 35 || true
-            echo "=== LINES BEFORE WHAT WENT WRONG ==="
-            grep -n -B 20 "\* What went wrong:" build.log | tail -n 25 || true
+            echo "=== REAL ERROR DUMP ==="
+            grep -n -B 20 "^\* What went wrong:" build.log | tail -n 22 || true
             exit "$EXIT_CODE"
           fi
 
