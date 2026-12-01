@@ -665,8 +665,9 @@ jobs:
           ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== REAL ERROR DUMP ==="
-            grep -n -B 20 "^\* What went wrong:" build.log | tail -n 22 || true
+            echo "=== 2 ERRORS ==="
+            grep -n -C 2 "e: file" build.log | tail -n 25 || true
+            grep -n -C 2 "error:" build.log | tail -n 25 || true
             exit "$EXIT_CODE"
           fi
 
