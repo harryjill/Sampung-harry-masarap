@@ -1,7 +1,6 @@
 package com.example.tenisolatedtabs
 
 import android.annotation.SuppressLint
-import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.View
@@ -15,40 +14,39 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import java.net.URLEncoder
 
-open class BaseIsolatedTabActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity() {
 
-    abstract val tabIndex: Int
+    private var webView: WebView? = null
+    private var etUrl: EditText? = null
+    private var progressBar: ProgressBar? = null
+    private var btnBack: Button? = null
+    private var btnForward: Button? = null
+    private var btnGo: Button? = null
+    private var btnInspect: Button? = null
 
-    private lateinit var webView: WebView
-    private lateinit var etUrl: EditText
-    private lateinit var progressBar: ProgressBar
-    private lateinit var btnBack: Button
-    private lateinit var btnForward: Button
-    private lateinit var btnGo: Button
-    private lateinit var btnInspect: Button
-    private lateinit var tabButtons: List<Pair<Int, Button>>
+    private var currentTab = 1
+    private val tabUrls = mutableMapOf(
+        1 to "https://www.google.com",
+        2 to "https://www.google.com",
+        3 to "https://www.google.com",
+        4 to "https://www.google.com"
+    )
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        bindViews()
-        setupTabButtons()
-        setupNavigationControls()
-        setupWebView()
-        setupBackNavigation()
-
-        val initialUrl = intent?.getStringExtra("EXTRA_URL")
-            ?.takeIf { it.isNotBlank() }
-            ?: "https://www.google.com"
-
-        etUrl.setText(initialUrl)
-        loadFormattedUrl(initialUrl)
+        try {
+            setContentView(R.layout.activity_main)
+            bindViews()
+            setupTabs()
+            setupControls()
+            setupWebView()
+            loadTab(1)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun bindViews() {
@@ -59,86 +57,77 @@ open class BaseIsolatedTabActivity : AppCompatActivity() {
         btnForward = findViewById(R.id.btnForward)
         btnGo = findViewById(R.id.btnGo)
         btnInspect = findViewById(R.id.btnInspect)
+    }
 
-        tabButtons = listOf(
-            1 to findViewById(R.id.btnTab1),
-            2 to findViewById(R.id.btnTab2),
-            3 to findViewById(R.id.btnTab3),
-            4 to findViewById(R.id.btnTab4)
+    private fun setupTabs() {
+        val tabs = listOf(
+            1 to findViewById<Button>(R.id.btnTab1),
+            2 to findViewById<Button>(R.id.btnTab2),
+            3 to findViewById<Button>(R.id.btnTab3),
+            4 to findViewById<Button>(R.id.btnTab4)
         )
-    }
 
-    private fun setupTabButtons() {
-        tabButtons.forEach { (targetTab, button) ->
-            val isCurrent = targetTab == tabIndex
-            button.text = if (isCurrent) "[T$targetTab]" else "T$targetTab"
-            button.alpha = if (isCurrent) 1.0f else 0.75f
-
-            button.setOnClickListener {
-                if (targetTab == tabIndex) {
-                    try {
-                        webView.reload()
-                    } catch (_: Exception) {
+        tabs.forEach { (index, button) ->
+            button?.setOnClickListener {
+                try {
+                    val activeUrl = webView?.url
+                    if (!activeUrl.isNullOrBlank()) {
+                        tabUrls[currentTab] = activeUrl
                     }
-                    return@setOnClickListener
+                    loadTab(index)
+                    highlightTabs(tabs)
+                } catch (_: Throwable) {
                 }
-                openTab(targetTab, webView.url)
             }
+        }
+        highlightTabs(tabs)
+    }
+
+    private fun highlightTabs(tabs: List<Pair<Int, Button?>>) {
+        tabs.forEach { (index, button) ->
+            button?.text = if (index == currentTab) "[T$index]" else "T$index"
+            button?.alpha = if (index == currentTab) 1.0f else 0.75f
         }
     }
 
-    private fun openTab(targetTab: Int, currentUrl: String?) {
-        val targetClass = when (targetTab) {
-            1 -> MainActivity::class.java
-            2 -> Tab2Activity::class.java
-            3 -> Tab3Activity::class.java
-            4 -> Tab4Activity::class.java
-            else -> MainActivity::class.java
-        }
-
-        try {
-            val intent = Intent(this, targetClass).apply {
-                if (!currentUrl.isNullOrBlank()) {
-                    putExtra("EXTRA_URL", currentUrl)
-                }
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
-        }
+    private fun loadTab(index: Int) {
+        currentTab = index
+        val target = tabUrls[index] ?: "https://www.google.com"
+        etUrl?.setText(target)
+        loadFormattedUrl(target)
     }
 
-    private fun setupNavigationControls() {
-        btnBack.setOnClickListener {
+    private fun setupControls() {
+        btnBack?.setOnClickListener {
             try {
-                if (webView.canGoBack()) {
-                    webView.goBack()
+                if (webView?.canGoBack() == true) {
+                    webView?.goBack()
                 }
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
             }
         }
 
-        btnForward.setOnClickListener {
+        btnForward?.setOnClickListener {
             try {
-                if (webView.canGoForward()) {
-                    webView.goForward()
+                if (webView?.canGoForward() == true) {
+                    webView?.goForward()
                 }
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
             }
         }
 
-        btnGo.setOnClickListener {
-            val rawInput = etUrl.text.toString().trim()
-            if (rawInput.isNotEmpty()) {
-                loadFormattedUrl(rawInput)
+        btnGo?.setOnClickListener {
+            val raw = etUrl?.text?.toString()?.trim().orEmpty()
+            if (raw.isNotEmpty()) {
+                loadFormattedUrl(raw)
             }
         }
 
-        etUrl.setOnEditorActionListener { _, actionId, _ ->
+        etUrl?.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
-                val rawInput = etUrl.text.toString().trim()
-                if (rawInput.isNotEmpty()) {
-                    loadFormattedUrl(rawInput)
+                val raw = etUrl?.text?.toString()?.trim().orEmpty()
+                if (raw.isNotEmpty()) {
+                    loadFormattedUrl(raw)
                 }
                 true
             } else {
@@ -146,25 +135,41 @@ open class BaseIsolatedTabActivity : AppCompatActivity() {
             }
         }
 
-        btnInspect.setOnClickListener {
-            injectOrToggleEruda()
+        btnInspect?.setOnClickListener {
+            val script = """
+                (function() {
+                    if (window.eruda) {
+                        try { eruda.show(); } catch (e) {}
+                        return;
+                    }
+                    var s = document.createElement('script');
+                    s.src = 'https://cdn.jsdelivr.net/npm/eruda';
+                    s.onload = function() {
+                        if (window.eruda) {
+                            eruda.init();
+                            eruda.show();
+                        }
+                    };
+                    (document.body || document.documentElement).appendChild(s);
+                })();
+            """.trimIndent()
+            try {
+                webView?.evaluateJavascript(script, null)
+            } catch (_: Throwable) {
+            }
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
+        val wv = webView ?: return
         try {
-            WebView.setWebContentsDebuggingEnabled(true)
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
 
-            val cookieManager = CookieManager.getInstance()
-            cookieManager.setAcceptCookie(true)
-            cookieManager.setAcceptThirdPartyCookies(webView, true)
-
-            webView.settings.apply {
+            wv.settings.apply {
                 javaScriptEnabled = true
-                javaScriptCanOpenWindowsAutomatically = true
                 domStorageEnabled = true
-                databaseEnabled = true
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 loadWithOverviewMode = true
@@ -172,80 +177,53 @@ open class BaseIsolatedTabActivity : AppCompatActivity() {
                 builtInZoomControls = true
                 displayZoomControls = false
                 setSupportZoom(true)
-                mediaPlaybackRequiresUserGesture = false
             }
 
-            webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-
-            webView.webViewClient = object : WebViewClient() {
+            wv.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
                     view: WebView?,
                     request: WebResourceRequest?
                 ): Boolean {
-                    val targetUrl = request?.url?.toString() ?: return false
-                    if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) {
-                        etUrl.setText(targetUrl)
-                        return false
-                    }
-                    return true
+                    val url = request?.url?.toString() ?: return false
+                    return !(url.startsWith("http://") || url.startsWith("https://"))
                 }
 
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                     super.onPageStarted(view, url, favicon)
-                    progressBar.visibility = View.VISIBLE
-                    progressBar.progress = 10
+                    progressBar?.visibility = View.VISIBLE
+                    progressBar?.progress = 15
                     if (!url.isNullOrBlank()) {
-                        etUrl.setText(url)
+                        etUrl?.setText(url)
+                        tabUrls[currentTab] = url
                     }
-                    updateNavButtons()
+                    updateNavState()
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    progressBar.progress = 100
-                    progressBar.visibility = View.GONE
+                    progressBar?.progress = 100
+                    progressBar?.visibility = View.GONE
                     if (!url.isNullOrBlank()) {
-                        etUrl.setText(url)
+                        etUrl?.setText(url)
+                        tabUrls[currentTab] = url
                     }
-                    try {
-                        CookieManager.getInstance().flush()
-                    } catch (_: Exception) {
-                    }
-                    updateNavButtons()
+                    updateNavState()
                 }
             }
 
-            webView.webChromeClient = object : WebChromeClient() {
+            wv.webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     super.onProgressChanged(view, newProgress)
                     if (newProgress in 1..99) {
-                        progressBar.visibility = View.VISIBLE
-                        progressBar.progress = newProgress
+                        progressBar?.visibility = View.VISIBLE
+                        progressBar?.progress = newProgress
                     } else if (newProgress >= 100) {
-                        progressBar.visibility = View.GONE
+                        progressBar?.visibility = View.GONE
                     }
                 }
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
-    }
-
-    private fun setupBackNavigation() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                try {
-                    if (webView.canGoBack()) {
-                        webView.goBack()
-                    } else {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                    }
-                } catch (_: Exception) {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
     }
 
     private fun loadFormattedUrl(input: String) {
@@ -253,97 +231,32 @@ open class BaseIsolatedTabActivity : AppCompatActivity() {
         val finalUrl = when {
             trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
             trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
-            else -> {
-                val encodedQuery = URLEncoder.encode(trimmed, "UTF-8")
-                "https://www.google.com/search?q=$encodedQuery"
-            }
+            else -> "https://www.google.com/search?q=${URLEncoder.encode(trimmed, "UTF-8")}"
         }
-        etUrl.setText(finalUrl)
+        tabUrls[currentTab] = finalUrl
+        etUrl?.setText(finalUrl)
         try {
-            webView.loadUrl(finalUrl)
-        } catch (_: Exception) {
+            webView?.loadUrl(finalUrl)
+        } catch (_: Throwable) {
         }
     }
 
-    private fun updateNavButtons() {
+    private fun updateNavState() {
         try {
-            btnBack.isEnabled = webView.canGoBack()
-            btnForward.isEnabled = webView.canGoForward()
-            btnBack.alpha = if (btnBack.isEnabled) 1.0f else 0.4f
-            btnForward.alpha = if (btnForward.isEnabled) 1.0f else 0.4f
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun injectOrToggleEruda() {
-        val script = """
-            (function() {
-                if (window.eruda) {
-                    try {
-                        eruda.show();
-                    } catch (e) {}
-                    return;
-                }
-                var script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/eruda';
-                script.onload = function() {
-                    if (window.eruda) {
-                        eruda.init();
-                        eruda.show();
-                    }
-                };
-                (document.body || document.documentElement).appendChild(script);
-            })();
-        """.trimIndent()
-
-        try {
-            webView.evaluateJavascript(script, null)
-        } catch (_: Exception) {
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        try {
-            webView.onResume()
-            webView.resumeTimers()
-        } catch (_: Exception) {
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        try {
-            webView.onPause()
-            CookieManager.getInstance().flush()
-        } catch (_: Exception) {
+            btnBack?.isEnabled = webView?.canGoBack() == true
+            btnForward?.isEnabled = webView?.canGoForward() == true
+            btnBack?.alpha = if (btnBack?.isEnabled == true) 1.0f else 0.4f
+            btnForward?.alpha = if (btnForward?.isEnabled == true) 1.0f else 0.4f
+        } catch (_: Throwable) {
         }
     }
 
     override fun onDestroy() {
         try {
-            webView.stopLoading()
-            webView.webChromeClient = null
-            webView.webViewClient = null
-            webView.destroy()
-        } catch (_: Exception) {
+            webView?.stopLoading()
+            webView?.destroy()
+        } catch (_: Throwable) {
         }
         super.onDestroy()
     }
-}
-
-class MainActivity : BaseIsolatedTabActivity() {
-    override val tabIndex: Int = 1
-}
-
-class Tab2Activity : BaseIsolatedTabActivity() {
-    override val tabIndex: Int = 2
-}
-
-class Tab3Activity : BaseIsolatedTabActivity() {
-    override val tabIndex: Int = 3
-}
-
-class Tab4Activity : BaseIsolatedTabActivity() {
-    override val tabIndex: Int = 4
 }
