@@ -68,7 +68,8 @@ jobs:
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:background="#1E1E1E"
+                  android:background="#1A1A1A"
+                  android:gravity="center_vertical"
                   android:orientation="horizontal"
                   android:padding="4dp"
                   android:weightSum="4">
@@ -79,7 +80,9 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
+                      android:backgroundTint="#2B2B2B"
                       android:text="T1"
+                      android:textColor="#FFFFFF"
                       android:textSize="12sp" />
 
                   <Button
@@ -88,7 +91,9 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
+                      android:backgroundTint="#2B2B2B"
                       android:text="T2"
+                      android:textColor="#FFFFFF"
                       android:textSize="12sp" />
 
                   <Button
@@ -97,7 +102,9 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
+                      android:backgroundTint="#2B2B2B"
                       android:text="T3"
+                      android:textColor="#FFFFFF"
                       android:textSize="12sp" />
 
                   <Button
@@ -106,14 +113,16 @@ jobs:
                       android:layout_height="40dp"
                       android:layout_margin="2dp"
                       android:layout_weight="1"
+                      android:backgroundTint="#2B2B2B"
                       android:text="T4"
+                      android:textColor="#FFFFFF"
                       android:textSize="12sp" />
               </LinearLayout>
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:background="#181818"
+                  android:background="#161616"
                   android:gravity="center_vertical"
                   android:orientation="horizontal"
                   android:paddingHorizontal="6dp"
@@ -121,28 +130,43 @@ jobs:
 
                   <Button
                       android:id="@+id/btnBack"
-                      android:layout_width="42dp"
+                      android:layout_width="40dp"
                       android:layout_height="40dp"
+                      android:backgroundTint="#262626"
                       android:padding="0dp"
                       android:text="Back"
+                      android:textColor="#FFFFFF"
                       android:textSize="10sp" />
 
                   <Button
                       android:id="@+id/btnForward"
-                      android:layout_width="42dp"
+                      android:layout_width="40dp"
                       android:layout_height="40dp"
-                      android:layout_marginStart="4dp"
+                      android:layout_marginStart="3dp"
+                      android:backgroundTint="#262626"
                       android:padding="0dp"
                       android:text="Next"
+                      android:textColor="#FFFFFF"
                       android:textSize="10sp" />
+
+                  <Button
+                      android:id="@+id/btnReload"
+                      android:layout_width="36dp"
+                      android:layout_height="40dp"
+                      android:layout_marginStart="3dp"
+                      android:backgroundTint="#262626"
+                      android:padding="0dp"
+                      android:text="↻"
+                      android:textColor="#FFFFFF"
+                      android:textSize="14sp" />
 
                   <EditText
                       android:id="@+id/etUrl"
                       android:layout_width="0dp"
                       android:layout_height="40dp"
-                      android:layout_marginStart="6dp"
+                      android:layout_marginStart="5dp"
                       android:layout_weight="1"
-                      android:background="#262626"
+                      android:background="#242424"
                       android:hint="Enter URL or search..."
                       android:imeOptions="actionGo"
                       android:inputType="textUri"
@@ -154,20 +178,24 @@ jobs:
 
                   <Button
                       android:id="@+id/btnGo"
-                      android:layout_width="48dp"
+                      android:layout_width="44dp"
                       android:layout_height="40dp"
                       android:layout_marginStart="4dp"
+                      android:backgroundTint="#2E7D32"
                       android:padding="0dp"
                       android:text="Go"
+                      android:textColor="#FFFFFF"
                       android:textSize="12sp" />
 
                   <Button
                       android:id="@+id/btnInspect"
-                      android:layout_width="64dp"
+                      android:layout_width="60dp"
                       android:layout_height="40dp"
                       android:layout_marginStart="4dp"
+                      android:backgroundTint="#1565C0"
                       android:padding="0dp"
                       android:text="Inspect"
+                      android:textColor="#FFFFFF"
                       android:textSize="11sp" />
               </LinearLayout>
 
@@ -178,13 +206,15 @@ jobs:
                   android:layout_height="4dp"
                   android:max="100"
                   android:progress="0"
+                  android:progressTint="#4CAF50"
                   android:visibility="gone" />
 
               <WebView
                   android:id="@+id/webView"
                   android:layout_width="match_parent"
                   android:layout_height="0dp"
-                  android:layout_weight="1" />
+                  android:layout_weight="1"
+                  android:overScrollMode="never" />
 
           </LinearLayout>
           EOF
@@ -194,6 +224,7 @@ jobs:
 
           import android.annotation.SuppressLint
           import android.app.Activity
+          import android.content.Context
           import android.graphics.Bitmap
           import android.graphics.Color
           import android.os.Bundle
@@ -201,13 +232,16 @@ jobs:
           import android.view.Gravity
           import android.view.View
           import android.view.inputmethod.EditorInfo
+          import android.view.inputmethod.InputMethodManager
           import android.webkit.CookieManager
           import android.webkit.WebChromeClient
+          import android.webkit.WebResourceError
           import android.webkit.WebResourceRequest
           import android.webkit.WebSettings
           import android.webkit.WebView
           import android.webkit.WebViewClient
           import android.widget.Button
+          import android.widget.CheckBox
           import android.widget.EditText
           import android.widget.LinearLayout
           import android.widget.ProgressBar
@@ -219,12 +253,15 @@ jobs:
 
               private val adminUsername = "Harryequibal0"
               private val adminPassword = "09099987045"
+              private val prefsName = "admin_browser_prefs"
+              private val keyLoggedIn = "is_logged_in"
 
               private var webView: WebView? = null
               private var etUrl: EditText? = null
               private var progressBar: ProgressBar? = null
               private var btnBack: Button? = null
               private var btnForward: Button? = null
+              private var btnReload: Button? = null
               private var btnGo: Button? = null
               private var btnInspect: Button? = null
 
@@ -239,14 +276,15 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   try {
-                      showLoginScreen()
+                      val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                      if (prefs.getBoolean(keyLoggedIn, false)) {
+                          openMainBrowser()
+                      } else {
+                          showLoginScreen()
+                      }
                   } catch (_: Throwable) {
                       try {
-                          val fallback = TextView(this).apply {
-                              text = "Error loading screen"
-                              setTextColor(Color.WHITE)
-                          }
-                          setContentView(fallback)
+                          showLoginScreen()
                       } catch (_: Throwable) {
                       }
                   }
@@ -257,14 +295,27 @@ jobs:
                       orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER
                       setBackgroundColor(Color.parseColor("#121212"))
-                      setPadding(48, 48, 48, 48)
+                      setPadding(56, 56, 56, 56)
                   }
 
                   val tvTitle = TextView(this).apply {
-                      text = "Admin Login"
-                      textSize = 22f
+                      text = "Admin Access"
+                      textSize = 24f
                       setTextColor(Color.WHITE)
                       gravity = Gravity.CENTER
+                  }
+
+                  val tvSubtitle = TextView(this).apply {
+                      text = "Sign in to open 4 Smooth Tabs"
+                      textSize = 13f
+                      setTextColor(Color.parseColor("#9E9E9E"))
+                      gravity = Gravity.CENTER
+                      val lp = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      )
+                      lp.topMargin = 8
+                      layoutParams = lp
                   }
 
                   val etUser = EditText(this).apply {
@@ -273,13 +324,13 @@ jobs:
                       singleLine = true
                       setTextColor(Color.WHITE)
                       setHintTextColor(Color.parseColor("#888888"))
-                      setBackgroundColor(Color.parseColor("#242424"))
-                      setPadding(24, 20, 24, 20)
+                      setBackgroundColor(Color.parseColor("#222222"))
+                      setPadding(28, 24, 28, 24)
                       val lp = LinearLayout.LayoutParams(
                           LinearLayout.LayoutParams.MATCH_PARENT,
                           LinearLayout.LayoutParams.WRAP_CONTENT
                       )
-                      lp.topMargin = 32
+                      lp.topMargin = 36
                       layoutParams = lp
                   }
 
@@ -289,8 +340,8 @@ jobs:
                       singleLine = true
                       setTextColor(Color.WHITE)
                       setHintTextColor(Color.parseColor("#888888"))
-                      setBackgroundColor(Color.parseColor("#242424"))
-                      setPadding(24, 20, 24, 20)
+                      setBackgroundColor(Color.parseColor("#222222"))
+                      setPadding(28, 24, 28, 24)
                       val lp = LinearLayout.LayoutParams(
                           LinearLayout.LayoutParams.MATCH_PARENT,
                           LinearLayout.LayoutParams.WRAP_CONTENT
@@ -299,18 +350,39 @@ jobs:
                       layoutParams = lp
                   }
 
-                  val btnLogin = Button(this).apply {
-                      text = "Login"
+                  val cbRemember = CheckBox(this).apply {
+                      text = "Keep me signed in"
+                      isChecked = true
+                      setTextColor(Color.parseColor("#CCCCCC"))
                       val lp = LinearLayout.LayoutParams(
                           LinearLayout.LayoutParams.MATCH_PARENT,
                           LinearLayout.LayoutParams.WRAP_CONTENT
                       )
-                      lp.topMargin = 28
+                      lp.topMargin = 16
+                      layoutParams = lp
+                  }
+
+                  val btnLogin = Button(this).apply {
+                      text = "Login"
+                      setTextColor(Color.WHITE)
+                      setBackgroundColor(Color.parseColor("#2E7D32"))
+                      val lp = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      )
+                      lp.topMargin = 24
                       layoutParams = lp
                       setOnClickListener {
                           val u = etUser.text?.toString()?.trim().orEmpty()
                           val p = etPass.text?.toString()?.trim().orEmpty()
                           if (u == adminUsername && p == adminPassword) {
+                              hideKeyboard(it)
+                              if (cbRemember.isChecked) {
+                                  getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                                      .edit()
+                                      .putBoolean(keyLoggedIn, true)
+                                      .apply()
+                              }
                               openMainBrowser()
                           } else {
                               Toast.makeText(
@@ -323,10 +395,20 @@ jobs:
                   }
 
                   container.addView(tvTitle)
+                  container.addView(tvSubtitle)
                   container.addView(etUser)
                   container.addView(etPass)
+                  container.addView(cbRemember)
                   container.addView(btnLogin)
                   setContentView(container)
+              }
+
+              private fun hideKeyboard(view: View) {
+                  try {
+                      val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                      imm?.hideSoftInputFromWindow(view.windowToken, 0)
+                  } catch (_: Throwable) {
+                  }
               }
 
               @SuppressLint("SetJavaScriptEnabled")
@@ -348,6 +430,7 @@ jobs:
                   progressBar = findViewById(R.id.progressBar)
                   btnBack = findViewById(R.id.btnBack)
                   btnForward = findViewById(R.id.btnForward)
+                  btnReload = findViewById(R.id.btnReload)
                   btnGo = findViewById(R.id.btnGo)
                   btnInspect = findViewById(R.id.btnInspect)
               }
@@ -378,8 +461,12 @@ jobs:
 
               private fun highlightTabs(tabs: List<Pair<Int, Button?>>) {
                   tabs.forEach { (index, button) ->
-                      button?.text = if (index == currentTab) "[T$index]" else "T$index"
-                      button?.alpha = if (index == currentTab) 1.0f else 0.75f
+                      val isActive = index == currentTab
+                      button?.text = if (isActive) "• T$index •" else "T$index"
+                      button?.alpha = if (isActive) 1.0f else 0.72f
+                      button?.setBackgroundColor(
+                          Color.parseColor(if (isActive) "#1565C0" else "#2B2B2B")
+                      )
                   }
               }
 
@@ -409,17 +496,26 @@ jobs:
                       }
                   }
 
+                  btnReload?.setOnClickListener {
+                      try {
+                          webView?.reload()
+                      } catch (_: Throwable) {
+                      }
+                  }
+
                   btnGo?.setOnClickListener {
                       val raw = etUrl?.text?.toString()?.trim().orEmpty()
                       if (raw.isNotEmpty()) {
+                          hideKeyboard(it)
                           loadFormattedUrl(raw)
                       }
                   }
 
-                  etUrl?.setOnEditorActionListener { _, actionId, _ ->
+                  etUrl?.setOnEditorActionListener { v, actionId, _ ->
                       if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
                           val raw = etUrl?.text?.toString()?.trim().orEmpty()
                           if (raw.isNotEmpty()) {
+                              hideKeyboard(v)
                               loadFormattedUrl(raw)
                           }
                           true
@@ -429,6 +525,7 @@ jobs:
                   }
 
                   btnInspect?.setOnClickListener {
+                      Toast.makeText(this, "Loading Inspector...", Toast.LENGTH_SHORT).show()
                       val script = """
                           (function() {
                               if (window.eruda) {
@@ -457,6 +554,7 @@ jobs:
               private fun setupWebView() {
                   val wv = webView ?: return
                   try {
+                      wv.setLayerType(View.LAYER_TYPE_HARDWARE, null)
                       CookieManager.getInstance().setAcceptCookie(true)
                       CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
 
@@ -501,6 +599,17 @@ jobs:
                                   tabUrls[currentTab] = url
                               }
                               updateNavState()
+                          }
+
+                          override fun onReceivedError(
+                              view: WebView?,
+                              request: WebResourceRequest?,
+                              error: WebResourceError?
+                          ) {
+                              super.onReceivedError(view, request, error)
+                              if (request?.isForMainFrame == true) {
+                                  progressBar?.visibility = View.GONE
+                              }
                           }
                       }
 
